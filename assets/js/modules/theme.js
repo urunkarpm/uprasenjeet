@@ -19,7 +19,7 @@ function ensureTransitionStyles() {
     .sun-cycle-page-cover {
       position: fixed;
       inset: 0;
-      z-index: 10002;
+      z-index: 1001;
       pointer-events: none;
       transform: scaleY(1);
       transform-origin: top center;
@@ -29,7 +29,7 @@ function ensureTransitionStyles() {
     .sun-cycle-scene {
       position: fixed;
       inset: 0;
-      z-index: 10001;
+      z-index: 1002;
       overflow: hidden;
       pointer-events: none;
       opacity: 0;
