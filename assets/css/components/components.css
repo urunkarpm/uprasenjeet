@@ -3818,3 +3818,21 @@ section:not(.hero-section) {
   max-height: 100%;
   object-fit: contain;
 }
+
+
+/* Repository app artwork for the Drawer project card */
+.project-logo-visual {
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 6vw, 3rem);
+  overflow: hidden;
+}
+.project-logo-visual img {
+  display: block;
+  width: min(58%, 220px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: 24%;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .22);
+}
