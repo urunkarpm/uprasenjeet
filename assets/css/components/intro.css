@@ -42,7 +42,7 @@ body.intro-pending {
   align-items: center;
   gap: 10px;
   margin: 0 !important;
-  transform-origin: top left;
+  transform-origin: center center;
   pointer-events: none;
   will-change: transform;
   white-space: nowrap;
