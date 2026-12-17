@@ -29,7 +29,7 @@ export async function toggleTheme() {
   }
 
   transitionRunning = true;
-  root.classList.add('theme-transitioning');
+  root.classList.add('theme-transitioning', `theme-transition-to-${newTheme}`);
 
   try {
     // Let the browser snapshot the old page, then animate only the new snapshot.
@@ -42,7 +42,7 @@ export async function toggleTheme() {
     // Keep the toggle functional if the browser cancels or rejects a transition.
     applyTheme(newTheme);
   } finally {
-    root.classList.remove('theme-transitioning');
+    root.classList.remove('theme-transitioning', 'theme-transition-to-dark', 'theme-transition-to-light');
     transitionRunning = false;
   }
 }
