@@ -9,80 +9,57 @@ export function initToolbelt() {
   const track = banner.querySelector('.tool-belt-track');
   if (!track || track.children.length === 0) return;
 
-  // Duplicate chips once to guarantee seamless -50% CSS GPU marquee loop
-  const initialChips = Array.from(track.children);
-  initialChips.forEach(chip => {
-    track.appendChild(chip.cloneNode(true));
-  });
-
-  // Pause marquee during QA defect stages (stages 0 to 4)
-  const updateQaState = () => {
-    const isDefectStage = document.body.dataset.qaStage && document.body.dataset.qaStage !== '5';
-    if (isDefectStage) {
-      banner.classList.add('is-paused');
-    } else {
-      banner.classList.remove('is-paused');
-    }
-  };
-
-  updateQaState();
-
-  // Observe mutations to dataset.qaStage
-  if ('MutationObserver' in window) {
-    const observer = new MutationObserver(() => updateQaState());
-    observer.observe(document.body, { attributes: true, attributeFilter: ['data-qa-stage'] });
+  // Duplicate the original items once for the seamless -50% marquee loop.
+  if (!track.dataset.duplicated) {
+    Array.from(track.children).forEach(chip => track.appendChild(chip.cloneNode(true)));
+    track.dataset.duplicated = 'true';
   }
 
-  // Interactive Drag & Touch Target Support
-  let isDown = false;
+  let activePointerId = null;
   let startX = 0;
-  let isDragging = false;
+  let lastX = 0;
+  let dragOffset = 0;
+  let hasDragged = false;
 
-  banner.addEventListener('mousedown', (e) => {
-    isDown = true;
-    isDragging = false;
-    startX = e.clientX;
+  const finishDrag = (event) => {
+    if (activePointerId === null || (event && event.pointerId !== activePointerId)) return;
+    if (banner.hasPointerCapture?.(activePointerId)) {
+      banner.releasePointerCapture(activePointerId);
+    }
+    activePointerId = null;
+    banner.classList.remove('active', 'is-paused');
+  };
+
+  banner.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    activePointerId = event.pointerId;
+    startX = event.clientX;
+    lastX = startX;
+    hasDragged = false;
     banner.classList.add('active', 'is-paused');
+    banner.setPointerCapture?.(event.pointerId);
   });
 
-  banner.addEventListener('mouseleave', () => {
-    isDown = false;
-    banner.classList.remove('active', 'is-paused');
-  });
-
-  banner.addEventListener('mouseup', () => {
-    isDown = false;
-    banner.classList.remove('active', 'is-paused');
-  });
-
-  banner.addEventListener('mousemove', (e) => {
-    if (!isDown) return;
-    const diffX = e.clientX - startX;
-    if (Math.abs(diffX) > 4) {
-      isDragging = true;
+  banner.addEventListener('pointermove', (event) => {
+    if (activePointerId !== event.pointerId) return;
+    const delta = event.clientX - lastX;
+    if (Math.abs(event.clientX - startX) > 4) hasDragged = true;
+    if (hasDragged) {
+      dragOffset += delta;
+      track.style.translate = `${dragOffset}px 0`;
     }
+    lastX = event.clientX;
   });
 
-  banner.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 1) {
-      isDown = true;
-      isDragging = false;
-      startX = e.touches[0].clientX;
-      banner.classList.add('active', 'is-paused');
-    }
-  }, { passive: true });
+  banner.addEventListener('pointerup', finishDrag);
+  banner.addEventListener('pointercancel', finishDrag);
+  banner.addEventListener('lostpointercapture', finishDrag);
 
-  banner.addEventListener('touchend', () => {
-    isDown = false;
-    banner.classList.remove('active', 'is-paused');
-  });
-
-  banner.querySelectorAll('.tool-chip').forEach(chip => {
-    chip.addEventListener('click', (e) => {
-      if (isDragging) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    });
-  });
+  // Suppress the click generated at the end of a drag, but preserve normal taps.
+  banner.addEventListener('click', (event) => {
+    if (!hasDragged) return;
+    event.preventDefault();
+    event.stopPropagation();
+    hasDragged = false;
+  }, true);
 }
