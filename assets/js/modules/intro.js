@@ -132,21 +132,37 @@ export async function initIntro() {
     ripple.style.borderColor = getComputedStyle(overlay).getPropertyValue('--intro-ripple-color').trim();
     document.body.appendChild(ripple);
 
+    // Avoid animating mask gradients and ring dimensions on mobile: both can
+    // trigger a full-viewport repaint on every frame. Pre-size the ring once,
+    // then animate only transform/opacity so the browser can composite it.
+    const supportsMask = !isMobile && window.CSS?.supports?.(
+      'mask-image',
+      'radial-gradient(circle at 50% 50%, transparent 0, #000 1px)'
+    );
+
+    if (isMobile) {
+      const diameter = maxRadius * 2;
+      ripple.style.width = `${diameter}px`;
+      ripple.style.height = `${diameter}px`;
+      ripple.style.transform = 'translate3d(-50%, -50%, 0) scale(0.001)';
+      ripple.style.willChange = 'transform, opacity';
+    }
+
     const rippleMotion = ripple.animate(
-      [
-        { width: '0px', height: '0px', opacity: 0.9 },
-        { width: `${maxRadius * 2}px`, height: `${maxRadius * 2}px`, opacity: 0 }
-      ],
+      isMobile
+        ? [
+            { transform: 'translate3d(-50%, -50%, 0) scale(0.001)', opacity: 0.85 },
+            { transform: 'translate3d(-50%, -50%, 0) scale(1)', opacity: 0 }
+          ]
+        : [
+            { width: '0px', height: '0px', opacity: 0.9 },
+            { width: `${maxRadius * 2}px`, height: `${maxRadius * 2}px`, opacity: 0 }
+          ],
       {
         duration: RIPPLE_REVEAL_MS,
         easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
         fill: 'forwards'
       }
-    );
-
-    const supportsMask = window.CSS?.supports?.(
-      'mask-image',
-      'radial-gradient(circle at 50% 50%, transparent 0, #000 1px)'
     );
 
     const reveal = overlay.animate(
