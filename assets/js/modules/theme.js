@@ -121,7 +121,7 @@ export async function toggleTheme() {
   transitionRunning = true;
   ensureTransitionStyles();
 
-  const scene = createSunScene();
+  const { scene, cover } = createSunScene();
   const sun = scene.querySelector('.sun-cycle-sun');
   const stars = scene.querySelector('.sun-cycle-stars');
   const rising = newTheme === 'light';
@@ -181,6 +181,7 @@ export async function toggleTheme() {
     ).finished;
   } finally {
     scene.remove();
+    cover.remove();
     transitionRunning = false;
   }
 }
