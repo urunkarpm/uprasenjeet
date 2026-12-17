@@ -70,6 +70,20 @@ test('Portfolio Sanity & Quality Assurance Suite', async (t) => {
     }
   });
 
+  await t.test('Clean logo intro replaces the QA repair simulation', () => {
+    const introCssPath = path.join(rootDir, 'assets', 'css', 'components', 'intro.css');
+    const introJsPath = path.join(rootDir, 'assets', 'js', 'modules', 'intro.js');
+    assert.ok(fs.existsSync(introCssPath), 'intro.css should exist');
+    assert.ok(fs.existsSync(introJsPath), 'intro.js should exist');
+    assert.ok(htmlContent.includes('id="site-intro"'), 'HTML must include the intro reveal layer');
+    assert.ok(htmlContent.includes('class="intro-pending"'), 'HTML must start in the intro state');
+    assert.ok(!htmlContent.includes('qa-top-banner'), 'QA staging banner must be removed');
+    assert.ok(!htmlContent.includes('qa-console-hud'), 'QA repair console must be removed');
+    assert.ok(!htmlContent.includes('qa-modal-overlay'), 'QA completion modal must be removed');
+    assert.ok(!htmlContent.includes('data-qa-stage'), 'QA stage state must be removed');
+    const mainJsContent = fs.readFileSync(path.join(rootDir, 'assets', 'js', 'main.js'), 'utf8');
+    assert.ok(mainJsContent.includes('initIntro'), 'main.js must initialize the logo intro');
+  });
   await t.test('Web Animation Enhancements Specifications', async (st) => {
     const cssPath = path.join(rootDir, 'assets', 'css', 'components', 'components.css');
     const themeJsPath = path.join(rootDir, 'assets', 'js', 'modules', 'theme.js');
