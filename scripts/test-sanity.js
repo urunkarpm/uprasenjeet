@@ -120,6 +120,33 @@ test('Portfolio Sanity & Quality Assurance Suite', async (t) => {
     });
   });
 
+  await t.test('Runtime diagnostics do not report fabricated quality scores', () => {
+    const footer = fs.readFileSync(path.join(rootDir, 'assets', 'js', 'modules', 'footer.js'), 'utf8');
+    assert.ok(!footer.includes('0 Defects Found'), 'Diagnostics must not hardcode zero defects');
+    assert.ok(!footer.includes('Quality Score: 100/100'), 'Diagnostics must not hardcode a perfect score');
+    assert.ok(footer.includes('Theme & Browser State Validation'), 'State checks should validate observable browser state');
+    assert.ok(footer.includes('Interactive Target Size Audit'), 'Target audit should report measured dimensions');
+  });
+
+  await t.test('Interactive modules avoid obsolete QA stage gates', () => {
+    const dots = fs.readFileSync(path.join(rootDir, 'assets', 'js', 'modules', 'dots-canvas.js'), 'utf8');
+    const popup = fs.readFileSync(path.join(rootDir, 'assets', 'js', 'modules', 'pingpin-popup.js'), 'utf8');
+    assert.ok(!dots.includes('qaStage'), 'Canvas should not depend on removed QA stages');
+    assert.ok(!popup.includes('qaStage'), 'Spotlight should not depend on removed QA stages');
+  });
+
+  await t.test('Clipboard helper reports failures and supports fallback', () => {
+    const utils = fs.readFileSync(path.join(rootDir, 'assets', 'js', 'modules', 'utils.js'), 'utf8');
+    assert.ok(utils.includes('fallbackCopyText'), 'Clipboard fallback should exist');
+    assert.ok(utils.includes('failureText'), 'Clipboard failure should be surfaced');
+  });
+
+  await t.test('Toolbelt implements pointer-based dragging', () => {
+    const toolbelt = fs.readFileSync(path.join(rootDir, 'assets', 'js', 'modules', 'toolbelt.js'), 'utf8');
+    assert.ok(toolbelt.includes("addEventListener('pointermove'"), 'Toolbelt should respond to pointer movement');
+    assert.ok(toolbelt.includes('track.style.translate'), 'Dragging should visibly move the track');
+  });
+
   await t.test('Typography Configuration (Open Sans & Peace Sans)', () => {
     const varsPath = path.join(rootDir, 'assets', 'css', 'base', 'variables.css');
     const compPath = path.join(rootDir, 'assets', 'css', 'components', 'components.css');
