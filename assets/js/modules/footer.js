@@ -143,7 +143,7 @@ function initDiagnosticsRunner() {
         return {
           tag: 'NAV-01',
           title: 'DOM Navigation & Anchor Routes',
-          desc: `Verified ${valid}/${anchors.length} internal navigation targets in active DOM tree. 100% route stability.`,
+          desc: `Verified ${valid}/${anchors.length} internal navigation targets in the active DOM tree.`,
           logMsg: `Scanned ${anchors.length} anchor elements. ${valid}/${anchors.length} targets resolved in active DOM.`,
           passed,
           badge: passed ? 'PASS (100%)' : 'WARN'
@@ -160,9 +160,9 @@ function initDiagnosticsRunner() {
         const passed = imagesWithAlt.length === images.length && !!skipLink;
         return {
           tag: 'A11Y-02',
-          title: 'WCAG 2.1 AA Accessibility & Alt Audit',
+          title: 'Image Alt & Skip Link Audit',
           desc: `Theme: ${theme.toUpperCase()} • ${imagesWithAlt.length}/${images.length} images alt-tagged • Skip link active • ${ariaButtons.length} ARIA landmarks`,
-          logMsg: `WCAG 2.1 Audit: ${imagesWithAlt.length}/${images.length} images alt-tagged. Skip link present. ARIA labels verified.`,
+          logMsg: `Image alt text: ${imagesWithAlt.length}/${images.length}. Skip link: ${skipLink ? 'present' : 'missing'}. Labeled controls found: ${ariaButtons.length}.`,
           passed,
           badge: passed ? 'PASS (AA)' : 'WARN'
         };
@@ -187,7 +187,7 @@ function initDiagnosticsRunner() {
           desc: `Canvas 2D initialized • Viewport: ${width}×${height}px (${dpr}x DPR) • Zero horizontal layout overflow`,
           logMsg: `Canvas 2D Context active. Screen: ${width}x${height} (${dpr}x DPR). Overflow check: ${noHorizOverflow ? 'CLEAN' : 'OVERFLOW'}.`,
           passed,
-          badge: passed ? 'PASS (60FPS)' : 'WARN'
+          badge: passed ? 'PASS (RENDER)' : 'WARN'
         };
       })(),
 
