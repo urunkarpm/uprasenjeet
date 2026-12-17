@@ -16,7 +16,16 @@ body.intro-pending {
   position: fixed;
   inset: 0;
   z-index: 100001;
-  background: var(--bg-primary);
+  background: #090B10;
+}
+
+/* The intro cover deliberately uses the opposite theme surface. */
+[data-theme="dark"] #site-intro {
+  background: #F5F2EC;
+}
+
+[data-theme="light"] #site-intro {
+  background: #090B10;
   pointer-events: none;
 }
 
