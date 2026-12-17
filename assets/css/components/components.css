@@ -3860,17 +3860,30 @@ section:not(.hero-section) {
 }
 
 ::view-transition-new(root) {
-  animation: theme-vertical-reveal 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: theme-reveal-top-to-bottom 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
   z-index: 1;
 }
 
-@keyframes theme-vertical-reveal {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
+/* Light → dark: reveal the dark snapshot from the top down. */
+:root.theme-transition-to-dark ~ ::view-transition-new(root),
+:root.theme-transition-to-dark::view-transition-new(root) {
+  animation-name: theme-reveal-top-to-bottom;
+}
+
+/* Dark → light: reveal the light snapshot from the bottom up. */
+:root.theme-transition-to-light ~ ::view-transition-new(root),
+:root.theme-transition-to-light::view-transition-new(root) {
+  animation-name: theme-reveal-bottom-to-top;
+}
+
+@keyframes theme-reveal-top-to-bottom {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes theme-reveal-bottom-to-top {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
