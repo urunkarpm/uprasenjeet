@@ -16,9 +16,7 @@ export function initPingpinPopup() {
 
   if (!pingpinCard || !popup) return;
 
-  let showTimeout = null;
   let hideTimeout = null;
-  let isHovered = false;
 
   const getHeaderHeight = () => {
     const header = document.querySelector('.site-header');
@@ -48,10 +46,6 @@ export function initPingpinPopup() {
   };
 
   const showSpotlight = () => {
-    if (document.body.dataset.qaStage && document.body.dataset.qaStage !== '5') {
-      return;
-    }
-
     const headerHeight = getHeaderHeight();
     const targetElement = pingpinVisual || pingpinCard;
     const rect = targetElement.getBoundingClientRect();
@@ -60,7 +54,6 @@ export function initPingpinPopup() {
       return;
     }
 
-    isHovered = true;
     clearTimeout(hideTimeout);
 
     updatePopupPosition();
@@ -72,8 +65,7 @@ export function initPingpinPopup() {
   };
 
   const hideSpotlight = () => {
-    isHovered = false;
-    clearTimeout(showTimeout);
+    clearTimeout(hideTimeout);
 
     document.body.classList.remove('spotlight-active');
     pingpinCard.classList.remove('spotlight-focused');
@@ -86,6 +78,16 @@ export function initPingpinPopup() {
     if (!element) return false;
     const rect = element.getBoundingClientRect();
     return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+  };
+
+  const scheduleHide = () => {
+    clearTimeout(hideTimeout);
+    hideTimeout = window.setTimeout(() => {
+      const active = document.activeElement;
+      const keyboardFocusInside = pingpinCard.contains(active) || !!holidayApiCard?.contains(active) || popup.contains(active);
+      if (keyboardFocusInside) return;
+      hideSpotlight();
+    }, 140);
   };
 
   const checkPointerBounds = (e) => {
@@ -101,7 +103,9 @@ export function initPingpinPopup() {
     const isOverPopup = popup.classList.contains('visible') ? isPointerInside(popup, x, y) : false;
 
     if (!isOverPingpin && !isOverHoliday && !isOverPopup) {
-      hideSpotlight();
+      scheduleHide();
+    } else {
+      clearTimeout(hideTimeout);
     }
   };
 
@@ -111,15 +115,15 @@ export function initPingpinPopup() {
     if (isTouchOrMobile) return;
 
     pingpinCard.addEventListener('mouseenter', showSpotlight);
-    pingpinCard.addEventListener('mouseleave', hideSpotlight);
+    pingpinCard.addEventListener('mouseleave', scheduleHide);
 
     if (holidayApiCard) {
       holidayApiCard.addEventListener('mouseenter', showSpotlight);
-      holidayApiCard.addEventListener('mouseleave', hideSpotlight);
+      holidayApiCard.addEventListener('mouseleave', scheduleHide);
     }
 
     popup.addEventListener('mouseenter', showSpotlight);
-    popup.addEventListener('mouseleave', hideSpotlight);
+    popup.addEventListener('mouseleave', scheduleHide);
 
     document.addEventListener('mousemove', checkPointerBounds, { passive: true });
   };
@@ -130,7 +134,7 @@ export function initPingpinPopup() {
   pingpinCard.addEventListener('focusin', showSpotlight);
   pingpinCard.addEventListener('focusout', (e) => {
     if (!pingpinCard.contains(e.relatedTarget) && (!holidayApiCard || !holidayApiCard.contains(e.relatedTarget)) && !popup.contains(e.relatedTarget)) {
-      hideSpotlight();
+      scheduleHide();
     }
   });
 
@@ -186,6 +190,7 @@ export function initPingpinPopup() {
   // Escape key to dismiss
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && popup.classList.contains('visible')) {
+      clearTimeout(hideTimeout);
       hideSpotlight();
     }
   });
