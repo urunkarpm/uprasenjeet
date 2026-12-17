@@ -16,10 +16,12 @@ body.intro-pending {
   position: fixed;
   inset: 0;
   z-index: 100001;
-  background: var(--bg-primary);
+  /* The reveal mask uncovers the page from the logo outward. Keep the
+     remaining intro surface opposite to the active page theme. */
+  background: var(--intro-ripple-color, var(--bg-primary));
 }
 
-/* The logo stays on its native theme surface; the expanding ring is inverted. */
+/* The expanding ring and the unrevealed surface use the same inverted color. */
 .intro-ripple-ring {
   position: fixed;
   z-index: 100003;
@@ -39,7 +41,6 @@ body.intro-pending {
 [data-theme="light"] #site-intro {
   --intro-ripple-color: #090B10;
 }
-
 
 #site-intro.is-rippling {
   -webkit-mask-image: radial-gradient(
