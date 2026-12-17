@@ -87,6 +87,26 @@ export async function initIntro() {
       Math.max(originY, window.innerHeight - originY)
     ) + 24);
 
+    const ripple = document.createElement('div');
+    ripple.className = 'intro-ripple-ring';
+    ripple.setAttribute('aria-hidden', 'true');
+    ripple.style.left = `${originX}px`;
+    ripple.style.top = `${originY}px`;
+    ripple.style.borderColor = getComputedStyle(overlay).getPropertyValue('--intro-ripple-color').trim();
+    document.body.appendChild(ripple);
+
+    const rippleMotion = ripple.animate(
+      [
+        { width: '0px', height: '0px', opacity: 0.9 },
+        { width: `${maxRadius * 2}px`, height: `${maxRadius * 2}px`, opacity: 0 }
+      ],
+      {
+        duration: RIPPLE_REVEAL_MS,
+        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        fill: 'forwards'
+      }
+    );
+
     const supportsMask = window.CSS?.supports?.(
       'mask-image',
       'radial-gradient(circle at 50% 50%, transparent 0, #000 1px)'
@@ -107,9 +127,11 @@ export async function initIntro() {
     );
 
     await reveal.finished;
+    ripple.remove();
     revealImmediately(overlay);
   } catch (error) {
     document.querySelector('.intro-logo-flight')?.remove();
+    document.querySelector('.intro-ripple-ring')?.remove();
     revealImmediately(overlay);
   }
 }
