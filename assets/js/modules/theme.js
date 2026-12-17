@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BLUEPRINT STUDIO — VERTICAL PIXEL-BY-PIXEL THEME TRANSITION
+   BLUEPRINT STUDIO — LOW-JANK VERTICAL PIXEL THEME TRANSITION
    ========================================================================== */
 
 let transitionRunning = false;
@@ -10,78 +10,80 @@ function applyTheme(theme) {
   localStorage.setItem('theme-pref', theme);
 }
 
-function ensureTransitionStyles() {
-  if (document.getElementById('theme-pixel-styles')) return;
-
-  const style = document.createElement('style');
-  style.id = 'theme-pixel-styles';
-  style.textContent = `
-    .theme-pixel-transition {
-      position: fixed;
-      inset: 0;
-      z-index: 10001;
-      display: grid;
-      pointer-events: none;
-      overflow: hidden;
-      contain: strict;
-    }
-    .theme-pixel {
-      min-width: 0;
-      min-height: 0;
-      background: var(--pixel-old-theme);
-      opacity: 1;
-      will-change: opacity;
-      animation: theme-pixel-dissolve 260ms linear forwards;
-      animation-delay: var(--pixel-delay, 0ms);
-    }
-    @keyframes theme-pixel-dissolve {
-      from { opacity: 1; }
-      to { opacity: 0; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .theme-pixel-transition { display: none !important; }
-    }
-  `;
-  document.head.appendChild(style);
-}
-
 function createPixelTransition(oldTheme) {
-  const overlay = document.createElement('div');
-  overlay.className = 'theme-pixel-transition';
-  overlay.setAttribute('aria-hidden', 'true');
+  const canvas = document.createElement('canvas');
+  canvas.className = 'theme-pixel-transition';
+  canvas.setAttribute('aria-hidden', 'true');
+
+  Object.assign(canvas.style, {
+    position: 'fixed',
+    inset: '0',
+    zIndex: '10001',
+    width: '100%',
+    height: '100%',
+    display: 'block',
+    pointerEvents: 'none',
+    contain: 'strict'
+  });
 
   const width = window.innerWidth;
   const height = window.innerHeight;
+  // Cap backing resolution to reduce fill and clear cost on high-DPI phones.
+  const scale = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
 
-  // Small, near-square cells create a fine pixel texture without excessive DOM.
-  const pixelSize = 10;
-  const columns = Math.max(1, Math.min(240, Math.ceil(width / pixelSize)));
-  const rows = Math.max(1, Math.min(180, Math.ceil(height / pixelSize)));
-  const oldColor = oldTheme === 'dark' ? '#090B10' : '#F5F2EC';
+  const context = canvas.getContext('2d', { alpha: true, desynchronized: true });
+  if (!context) return null;
 
-  overlay.style.setProperty('--pixel-old-theme', oldColor);
-  overlay.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-  overlay.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+  context.setTransform(scale, 0, 0, scale, 0, 0);
+  context.fillStyle = oldTheme === 'dark' ? '#090B10' : '#F5F2EC';
+  context.fillRect(0, 0, width, height);
+  document.body.appendChild(canvas);
 
-  const fragment = document.createDocumentFragment();
+  return { canvas, context, width, height };
+}
 
-  // Every column in a row shares the same delay, so the reveal advances
-  // from the top edge to the bottom as one straight horizontal front.
-  const sweepDuration = 420;
+function runVerticalPixelSweep(layer, duration = 720) {
+  return new Promise(resolve => {
+    const { canvas, context, width, height } = layer;
+    const pixelSize = 8;
+    const columns = Math.ceil(width / pixelSize);
+    const bandHeight = pixelSize;
+    let startTime = 0;
 
-  for (let row = 0; row < rows; row += 1) {
-    for (let column = 0; column < columns; column += 1) {
-      const pixel = document.createElement('span');
-      pixel.className = 'theme-pixel';
-      const delay = rows === 1 ? 0 : (row / (rows - 1)) * sweepDuration;
-      pixel.style.setProperty('--pixel-delay', `${delay.toFixed(1)}ms`);
-      fragment.appendChild(pixel);
-    }
-  }
+    const drawFrame = timestamp => {
+      if (!startTime) startTime = timestamp;
+      const progress = Math.min(1, (timestamp - startTime) / duration);
+      // Ease gently while keeping a steady, uninterrupted downward front.
+      const eased = 1 - Math.pow(1 - progress, 1.15);
+      const frontY = height * eased;
+      const clearTo = Math.max(0, frontY - bandHeight);
 
-  overlay.appendChild(fragment);
-  document.body.appendChild(overlay);
-  return overlay;
+      // Clear the already-revealed area in one GPU-friendly canvas operation.
+      context.clearRect(0, 0, width, clearTo);
+
+      // A fine 8px pixel edge gives the sweep texture without thousands of DOM nodes.
+      const bandTop = Math.floor(clearTo / bandHeight) * bandHeight;
+      for (let column = 0; column < columns; column += 1) {
+        const x = column * pixelSize;
+        const variation = ((column * 37 + 17) % 11) / 11 * bandHeight;
+        const cellThreshold = bandTop + variation;
+        if (frontY >= cellThreshold) {
+          context.clearRect(x, bandTop, pixelSize + 1, bandHeight);
+        }
+      }
+
+      if (progress < 1) {
+        requestAnimationFrame(drawFrame);
+      } else {
+        context.clearRect(0, 0, width, height);
+        resolve();
+      }
+    };
+
+    requestAnimationFrame(drawFrame);
+  });
 }
 
 export async function toggleTheme() {
@@ -99,19 +101,21 @@ export async function toggleTheme() {
   }
 
   transitionRunning = true;
-  ensureTransitionStyles();
-
-  const pixels = createPixelTransition(currentTheme);
+  let layer = null;
 
   try {
-    // Ensure the old-color pixel grid is painted before changing the page below.
+    layer = createPixelTransition(currentTheme);
+    if (!layer) {
+      applyTheme(newTheme);
+      return;
+    }
+
+    // Ensure the old-theme canvas is visible before applying the new theme beneath it.
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     applyTheme(newTheme);
-
-    const totalDuration = 420 + 260 + 80;
-    await new Promise(resolve => window.setTimeout(resolve, totalDuration));
+    await runVerticalPixelSweep(layer);
   } finally {
-    pixels.remove();
+    layer?.canvas.remove();
     transitionRunning = false;
   }
 }
