@@ -55,8 +55,13 @@ export async function initIntro() {
     const offsetY = window.innerHeight / 2 - (target.top + target.height / 2);
     const centeredTransform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
 
-    // Keep the logo in its original header color throughout the intro.
-    // Because the intro surface is inverted, this is also the contrasting color.
+    // The intro surface is the inverse of --bg-primary. Use the page
+    // background color for the centered logo so it contrasts with that surface.
+    // Once it reaches the header, restore the exact original header logo color.
+    const introLogoColor = getComputedStyle(overlay)
+      .getPropertyValue('--bg-primary').trim();
+    const headerLogoColor = getComputedStyle(headerLogo).color;
+    if (introLogoColor) flight.style.color = introLogoColor;
 
     flight.style.transform = centeredTransform;
     document.body.appendChild(flight);
@@ -76,6 +81,10 @@ export async function initIntro() {
     );
 
     await travel.finished;
+
+    // Match the real header logo as the ripple begins to reveal the page.
+    flight.style.transition = 'color 180ms ease';
+    if (headerLogoColor) flight.style.color = headerLogoColor;
 
     const originX = target.left + target.width / 2;
     const originY = target.top + target.height / 2;
