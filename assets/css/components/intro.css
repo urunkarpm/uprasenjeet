@@ -16,17 +16,30 @@ body.intro-pending {
   position: fixed;
   inset: 0;
   z-index: 100001;
-  background: #090B10;
+  background: var(--bg-primary);
 }
 
-/* The intro cover deliberately uses the opposite theme surface. */
+/* Keep the wordmark on its native theme surface. Only the moving ripple
+   edge uses the opposite theme's color. */
+#site-intro::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--intro-origin-x, 50%) var(--intro-origin-y, 50%),
+    transparent max(0px, calc(var(--intro-reveal-radius, 0px) - 2px)),
+    var(--intro-ripple-color) var(--intro-reveal-radius, 0px),
+    transparent calc(var(--intro-reveal-radius, 0px) + 5px)
+  );
+}
+
 [data-theme="dark"] #site-intro {
-  background: #F5F2EC;
+  --intro-ripple-color: #F5F2EC;
 }
 
 [data-theme="light"] #site-intro {
-  background: #090B10;
-  pointer-events: none;
+  --intro-ripple-color: #090B10;
 }
 
 #site-intro.is-rippling {
