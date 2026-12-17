@@ -68,10 +68,14 @@ export async function initIntro() {
 
     await wait(INTRO_HOLD_MS);
 
+    // Animate position/scale and color independently. The logo's color needs
+    // a gentler ease than the fast spatial move, especially in dark mode where
+    // the contrast shift is more perceptually obvious.
+    flight.style.transition = 'none';
     const travel = flight.animate(
       [
-        { transform: centeredTransform, color: introLogoColor || headerLogoColor },
-        { transform: 'translate3d(0, 0, 0) scale(1)', color: headerLogoColor }
+        { transform: centeredTransform },
+        { transform: 'translate3d(0, 0, 0) scale(1)' }
       ],
       {
         duration: LOGO_TRAVEL_MS,
@@ -80,10 +84,21 @@ export async function initIntro() {
       }
     );
 
-    await travel.finished;
+    const colorTravel = flight.animate(
+      [
+        { color: introLogoColor || headerLogoColor },
+        { color: headerLogoColor }
+      ],
+      {
+        duration: LOGO_TRAVEL_MS,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        fill: 'forwards'
+      }
+    );
 
-    // Lock the final color to the header value. Color is interpolated during
-    // the travel animation, avoiding a visible color snap when it arrives.
+    await Promise.all([travel.finished, colorTravel.finished]);
+
+    // Keep the final computed header color after both animations settle.
     if (headerLogoColor) flight.style.color = headerLogoColor;
 
     const originX = target.left + target.width / 2;
