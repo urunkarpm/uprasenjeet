@@ -16,6 +16,16 @@ function ensureTransitionStyles() {
   const style = document.createElement('style');
   style.id = 'sun-cycle-styles';
   style.textContent = `
+    .sun-cycle-page-cover {
+      position: fixed;
+      inset: 0;
+      z-index: 10002;
+      pointer-events: none;
+      transform: scaleY(1);
+      transform-origin: top center;
+      will-change: transform;
+      backface-visibility: hidden;
+    }
     .sun-cycle-scene {
       position: fixed;
       inset: 0;
@@ -110,6 +120,9 @@ export async function toggleTheme() {
   const sun = scene.querySelector('.sun-cycle-sun');
   const stars = scene.querySelector('.sun-cycle-stars');
   const rising = newTheme === 'light';
+  const oldPageColor = currentTheme === 'dark' ? '#090B10' : '#F5F2EC';
+  cover.style.backgroundColor = oldPageColor;
+  cover.style.transformOrigin = rising ? 'center bottom' : 'center top';
 
   try {
     // Let the sky arrive first, then move the sun across the horizon.
@@ -117,6 +130,17 @@ export async function toggleTheme() {
       [{ opacity: 0 }, { opacity: 1 }],
       { duration: 220, easing: 'ease-out', fill: 'forwards' }
     ).finished;
+
+    applyTheme(newTheme);
+
+    const pageWipe = cover.animate(
+      [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }],
+      {
+        duration: 1120,
+        easing: rising ? 'cubic-bezier(0.22, 0.72, 0.24, 1)' : 'cubic-bezier(0.65, 0, 0.78, 0.28)',
+        fill: 'forwards'
+      }
+    );
 
     const sunMotion = rising
       ? [{ transform: 'translate3d(-50%, 42vh, 0)' }, { transform: 'translate3d(-50%, -42vh, 0)' }]
