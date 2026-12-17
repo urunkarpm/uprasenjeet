@@ -2,7 +2,7 @@
    PORTFOLIO INTRO — CENTERED WORDMARK TO HEADER + RADIAL REVEAL
    ========================================================================== */
 
-const INTRO_HOLD_MS = 420;
+const INTRO_HOLD_MS = 2000;
 const LOGO_TRAVEL_MS = 900;
 const RIPPLE_REVEAL_MS = 1100;
 
