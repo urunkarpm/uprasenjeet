@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BLUEPRINT STUDIO — PIXEL-BY-PIXEL THEME TRANSITION
+   BLUEPRINT STUDIO — HORIZONTAL PIXEL-BY-PIXEL THEME TRANSITION
    ========================================================================== */
 
 let transitionRunning = false;
@@ -31,7 +31,7 @@ function ensureTransitionStyles() {
       background: var(--pixel-old-theme);
       opacity: 1;
       will-change: opacity;
-      animation: theme-pixel-dissolve 360ms ease-out forwards;
+      animation: theme-pixel-dissolve 260ms linear forwards;
       animation-delay: var(--pixel-delay, 0ms);
     }
     @keyframes theme-pixel-dissolve {
@@ -52,9 +52,11 @@ function createPixelTransition(oldTheme) {
 
   const width = window.innerWidth;
   const height = window.innerHeight;
-  // Keep the cells close to square while limiting the total number of nodes.
-  const columns = Math.max(16, Math.min(48, Math.round(width / 28)));
-  const rows = Math.max(1, Math.ceil(columns * height / width));
+
+  // Small, near-square cells create a fine pixel texture without excessive DOM.
+  const pixelSize = 10;
+  const columns = Math.max(1, Math.min(240, Math.ceil(width / pixelSize)));
+  const rows = Math.max(1, Math.min(180, Math.ceil(height / pixelSize)));
   const oldColor = oldTheme === 'dark' ? '#090B10' : '#F5F2EC';
 
   overlay.style.setProperty('--pixel-old-theme', oldColor);
@@ -62,17 +64,19 @@ function createPixelTransition(oldTheme) {
   overlay.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
 
   const fragment = document.createDocumentFragment();
-  const total = columns * rows;
 
-  for (let index = 0; index < total; index += 1) {
-    const pixel = document.createElement('span');
-    pixel.className = 'theme-pixel';
+  // Every row shares the same column delay: the dissolve advances as one
+  // straight horizontal front instead of scattered diagonal/stepped levels.
+  const sweepDuration = 420;
 
-    // A deterministic pseudo-random sequence gives the reveal an organic,
-    // chameleon-like spread without allocating random values on every run.
-    const noise = ((index * 9301 + 49297) % 233280) / 233280;
-    pixel.style.setProperty('--pixel-delay', `${Math.round(noise * 420)}ms`);
-    fragment.appendChild(pixel);
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      const pixel = document.createElement('span');
+      pixel.className = 'theme-pixel';
+      const delay = columns === 1 ? 0 : (column / (columns - 1)) * sweepDuration;
+      pixel.style.setProperty('--pixel-delay', `${delay.toFixed(1)}ms`);
+      fragment.appendChild(pixel);
+    }
   }
 
   overlay.appendChild(fragment);
@@ -100,11 +104,11 @@ export async function toggleTheme() {
   const pixels = createPixelTransition(currentTheme);
 
   try {
-    // Paint the old-theme pixel layer before switching the page underneath it.
+    // Ensure the old-color pixel grid is painted before changing the page below.
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     applyTheme(newTheme);
 
-    const totalDuration = 780;
+    const totalDuration = 420 + 260 + 80;
     await new Promise(resolve => window.setTimeout(resolve, totalDuration));
   } finally {
     pixels.remove();
