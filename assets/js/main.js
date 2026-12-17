@@ -11,10 +11,11 @@ import { initUtils } from './modules/utils.js';
 import { initAnimations } from './modules/animations.js';
 import { initFooter } from './modules/footer.js';
 import { initPingpinPopup } from './modules/pingpin-popup.js';
-import { initQaRepair } from './modules/qa-repair.js';
+import { initIntro } from './modules/intro.js';
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
+  initIntro();
   initNavigation();
   initAiAnimator();
   initToolbelt();
@@ -23,6 +24,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initAnimations();
   initFooter();
   initPingpinPopup();
-  initQaRepair();
 });
 

@@ -1,0 +1,115 @@
+/* ==========================================================================
+   PORTFOLIO INTRO — CENTERED WORDMARK TO HEADER + RADIAL REVEAL
+   ========================================================================== */
+
+const INTRO_HOLD_MS = 420;
+const LOGO_TRAVEL_MS = 900;
+const RIPPLE_REVEAL_MS = 1100;
+
+const wait = (duration) => new Promise((resolve) => window.setTimeout(resolve, duration));
+
+function revealImmediately(overlay) {
+  overlay?.remove();
+  document.body.classList.remove('intro-pending');
+  document.body.style.overflow = '';
+}
+
+export async function initIntro() {
+  const overlay = document.getElementById('site-intro');
+  const headerLogo = document.querySelector('.site-header .brand-logo');
+
+  if (!overlay || !headerLogo) {
+    revealImmediately(overlay);
+    return;
+  }
+
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      typeof Element.prototype.animate !== 'function') {
+    revealImmediately(overlay);
+    return;
+  }
+
+  try {
+    if (document.fonts?.ready) {
+      await Promise.race([document.fonts.ready, wait(250)]);
+    }
+
+    const target = headerLogo.getBoundingClientRect();
+    if (!target.width || !target.height) {
+      revealImmediately(overlay);
+      return;
+    }
+
+    const flight = headerLogo.cloneNode(true);
+    flight.removeAttribute('href');
+    flight.setAttribute('aria-hidden', 'true');
+    flight.setAttribute('tabindex', '-1');
+    flight.classList.add('intro-logo-flight');
+    flight.style.left = `${target.left}px`;
+    flight.style.top = `${target.top}px`;
+    flight.style.width = `${target.width}px`;
+    flight.style.height = `${target.height}px`;
+
+    const scale = Math.min(1.55, Math.max(1.28, window.innerWidth / 900));
+    const offsetX = window.innerWidth / 2 - (target.left + target.width / 2);
+    const offsetY = window.innerHeight / 2 - (target.top + target.height / 2);
+    const centeredTransform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
+
+    flight.style.transform = centeredTransform;
+    document.body.appendChild(flight);
+
+    await wait(INTRO_HOLD_MS);
+
+    const travel = flight.animate(
+      [
+        { transform: centeredTransform },
+        { transform: 'translate3d(0, 0, 0) scale(1)' }
+      ],
+      {
+        duration: LOGO_TRAVEL_MS,
+        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        fill: 'forwards'
+      }
+    );
+
+    await travel.finished;
+    flight.remove();
+
+    const originX = target.left + target.width / 2;
+    const originY = target.top + target.height / 2;
+    overlay.style.setProperty('--intro-origin-x', `${originX}px`);
+    overlay.style.setProperty('--intro-origin-y', `${originY}px`);
+    overlay.style.setProperty('--intro-reveal-radius', '0px');
+    overlay.classList.add('is-rippling');
+
+    const maxRadius = Math.ceil(Math.hypot(
+      Math.max(originX, window.innerWidth - originX),
+      Math.max(originY, window.innerHeight - originY)
+    ) + 24);
+
+    const supportsMask = window.CSS?.supports?.(
+      'mask-image',
+      'radial-gradient(circle at 50% 50%, transparent 0, #000 1px)'
+    );
+
+    const reveal = overlay.animate(
+      supportsMask
+        ? [
+            { '--intro-reveal-radius': '0px' },
+            { '--intro-reveal-radius': `${maxRadius}px` }
+          ]
+        : [{ opacity: 1 }, { opacity: 0 }],
+      {
+        duration: RIPPLE_REVEAL_MS,
+        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+        fill: 'forwards'
+      }
+    );
+
+    await reveal.finished;
+    revealImmediately(overlay);
+  } catch (error) {
+    document.querySelector('.intro-logo-flight')?.remove();
+    revealImmediately(overlay);
+  }
+}

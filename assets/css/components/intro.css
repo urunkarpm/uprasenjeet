@@ -1,0 +1,59 @@
+/* ==========================================================================
+   PORTFOLIO INTRO — QUIET LOGO ARRIVAL & RADIAL UNCOVER
+   ========================================================================== */
+
+@property --intro-reveal-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+body.intro-pending {
+  overflow: hidden;
+}
+
+#site-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100001;
+  background: var(--bg-primary);
+  pointer-events: none;
+}
+
+#site-intro.is-rippling {
+  -webkit-mask-image: radial-gradient(
+    circle at var(--intro-origin-x) var(--intro-origin-y),
+    transparent 0,
+    transparent var(--intro-reveal-radius),
+    #000 calc(var(--intro-reveal-radius) + 1px)
+  );
+  mask-image: radial-gradient(
+    circle at var(--intro-origin-x) var(--intro-origin-y),
+    transparent 0,
+    transparent var(--intro-reveal-radius),
+    #000 calc(var(--intro-reveal-radius) + 1px)
+  );
+}
+
+.intro-logo-flight {
+  position: fixed !important;
+  z-index: 100002 !important;
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  margin: 0 !important;
+  transform-origin: center center;
+  pointer-events: none;
+  will-change: transform;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #site-intro {
+    display: none;
+  }
+
+  body.intro-pending {
+    overflow: auto;
+  }
+}
