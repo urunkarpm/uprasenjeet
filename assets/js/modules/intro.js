@@ -50,7 +50,7 @@ export async function initIntro() {
     flight.style.width = `${target.width}px`;
     flight.style.height = `${target.height}px`;
 
-    const scale = Math.min(1.55, Math.max(1.28, window.innerWidth / 900));
+    const scale = Math.min(1.8, Math.max(1.55, window.innerWidth / 760));
     const offsetX = window.innerWidth / 2 - (target.left + target.width / 2);
     const offsetY = window.innerHeight / 2 - (target.top + target.height / 2);
     const centeredTransform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
