@@ -73,7 +73,11 @@ export async function initIntro() {
     );
 
     await travel.finished;
-    flight.remove();
+
+    // Keep the arriving wordmark above the intro surface during the reveal.
+    // It starts with the active theme's normal logo color, then flips to the
+    // inverted surface color as soon as the ripple begins.
+    flight.style.transition = 'color 180ms ease';
 
     const originX = target.left + target.width / 2;
     const originY = target.top + target.height / 2;
@@ -81,6 +85,9 @@ export async function initIntro() {
     overlay.style.setProperty('--intro-origin-y', `${originY}px`);
     overlay.style.setProperty('--intro-reveal-radius', '0px');
     overlay.classList.add('is-rippling');
+    const invertedLogoColor = getComputedStyle(overlay)
+      .getPropertyValue('--intro-ripple-color').trim();
+    if (invertedLogoColor) flight.style.color = invertedLogoColor;
 
     const maxRadius = Math.ceil(Math.hypot(
       Math.max(originX, window.innerWidth - originX),
@@ -128,6 +135,7 @@ export async function initIntro() {
 
     await reveal.finished;
     ripple.remove();
+    flight.remove();
     revealImmediately(overlay);
   } catch (error) {
     document.querySelector('.intro-logo-flight')?.remove();
