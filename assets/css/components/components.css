@@ -3840,8 +3840,8 @@ section:not(.hero-section) {
 
 /* ==========================================================================
    LOW-JANK THEME TRANSITION
-   The View Transitions API animates a single captured layer instead of
-   repainting the page or clearing hundreds of canvas regions every frame.
+   Animate only the outgoing captured layer with transform, avoiding
+   per-frame clipping/masking of the full-page snapshot.
    ========================================================================== */
 
 :root.theme-transitioning,
@@ -3850,40 +3850,34 @@ section:not(.hero-section) {
 }
 
 ::view-transition-group(root) {
-  animation-duration: 560ms;
-  animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: none;
 }
 
-::view-transition-old(root) {
+::view-transition-new(root) {
   animation: none;
   z-index: 0;
 }
 
-::view-transition-new(root) {
-  animation: theme-reveal-top-to-bottom 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+::view-transition-old(root) {
+  animation: theme-wipe-out 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  transform-origin: bottom center;
   z-index: 1;
+  will-change: transform;
 }
 
-/* Light → dark: reveal the dark snapshot from the top down. */
-:root.theme-transition-to-dark ~ ::view-transition-new(root),
-:root.theme-transition-to-dark::view-transition-new(root) {
-  animation-name: theme-reveal-top-to-bottom;
+/* Light → dark: the old light layer clears downward, exposing dark from top to bottom. */
+:root.theme-transition-to-dark::view-transition-old(root) {
+  transform-origin: bottom center;
 }
 
-/* Dark → light: reveal the light snapshot from the bottom up. */
-:root.theme-transition-to-light ~ ::view-transition-new(root),
-:root.theme-transition-to-light::view-transition-new(root) {
-  animation-name: theme-reveal-bottom-to-top;
+/* Dark → light: the old dark layer clears upward, exposing light from bottom to top. */
+:root.theme-transition-to-light::view-transition-old(root) {
+  transform-origin: top center;
 }
 
-@keyframes theme-reveal-top-to-bottom {
-  from { clip-path: inset(0 0 100% 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-
-@keyframes theme-reveal-bottom-to-top {
-  from { clip-path: inset(100% 0 0 0); }
-  to { clip-path: inset(0 0 0 0); }
+@keyframes theme-wipe-out {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3891,5 +3885,6 @@ section:not(.hero-section) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
     animation: none !important;
+    transform: none !important;
   }
 }
