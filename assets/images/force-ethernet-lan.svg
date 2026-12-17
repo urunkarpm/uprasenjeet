@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">LAN network icon</title>
+<defs>
+  <linearGradient id="g" x1="80" y1="64" x2="432" y2="448" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#65D6C2"/><stop offset="1" stop-color="#4C8DFF"/>
+  </linearGradient>
+</defs>
+<rect x="32" y="32" width="448" height="448" rx="112" fill="#101B2B"/>
+<g fill="none" stroke="url(#g)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M256 150v70M148 292v-28c0-24 19-44 44-44h128c24 0 44 20 44 44v28"/>
+  <rect x="194" y="82" width="124" height="70" rx="16"/>
+  <rect x="86" y="292" width="124" height="112" rx="18"/>
+  <rect x="302" y="292" width="124" height="112" rx="18"/>
+  <path d="M118 324v22m30-22v22m30-22v22M334 324v22m30-22v22m30-22v22"/>
+</g>
+<path d="M224 113h64" stroke="#D8FFF8" stroke-width="12" stroke-linecap="round"/>
+</svg>
