@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BLUEPRINT STUDIO — HORIZONTAL PIXEL-BY-PIXEL THEME TRANSITION
+   BLUEPRINT STUDIO — VERTICAL PIXEL-BY-PIXEL THEME TRANSITION
    ========================================================================== */
 
 let transitionRunning = false;
@@ -65,15 +65,15 @@ function createPixelTransition(oldTheme) {
 
   const fragment = document.createDocumentFragment();
 
-  // Every row shares the same column delay: the dissolve advances as one
-  // straight horizontal front instead of scattered diagonal/stepped levels.
+  // Every column in a row shares the same delay, so the reveal advances
+  // from the top edge to the bottom as one straight horizontal front.
   const sweepDuration = 420;
 
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
       const pixel = document.createElement('span');
       pixel.className = 'theme-pixel';
-      const delay = columns === 1 ? 0 : (column / (columns - 1)) * sweepDuration;
+      const delay = rows === 1 ? 0 : (row / (rows - 1)) * sweepDuration;
       pixel.style.setProperty('--pixel-delay', `${delay.toFixed(1)}ms`);
       fragment.appendChild(pixel);
     }
