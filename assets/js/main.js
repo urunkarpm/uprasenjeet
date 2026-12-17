@@ -2,7 +2,7 @@
    BLUEPRINT STUDIO — MAIN APPLICATION ENTRY POINT
    ========================================================================== */
 
-import { initTheme } from './modules/theme.js';
+import { initTheme } from './modules/theme.js?v=1.0.1';
 import { initNavigation } from './modules/navigation.js';
 import { initAiAnimator } from './modules/ai-animator.js';
 import { initToolbelt } from './modules/toolbelt.js';
