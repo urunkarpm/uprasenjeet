@@ -143,7 +143,7 @@ function initDiagnosticsRunner() {
         return {
           tag: 'NAV-01',
           title: 'DOM Navigation & Anchor Routes',
-          desc: `Verified ${valid}/${anchors.length} internal navigation targets in active DOM tree. 100% route stability.`,
+          desc: `Verified ${valid}/${anchors.length} internal navigation targets in the active DOM tree.`,
           logMsg: `Scanned ${anchors.length} anchor elements. ${valid}/${anchors.length} targets resolved in active DOM.`,
           passed,
           badge: passed ? 'PASS (100%)' : 'WARN'
@@ -160,9 +160,9 @@ function initDiagnosticsRunner() {
         const passed = imagesWithAlt.length === images.length && !!skipLink;
         return {
           tag: 'A11Y-02',
-          title: 'WCAG 2.1 AA Accessibility & Alt Audit',
+          title: 'Image Alt & Skip Link Audit',
           desc: `Theme: ${theme.toUpperCase()} • ${imagesWithAlt.length}/${images.length} images alt-tagged • Skip link active • ${ariaButtons.length} ARIA landmarks`,
-          logMsg: `WCAG 2.1 Audit: ${imagesWithAlt.length}/${images.length} images alt-tagged. Skip link present. ARIA labels verified.`,
+          logMsg: `Image alt text: ${imagesWithAlt.length}/${images.length}. Skip link: ${skipLink ? 'present' : 'missing'}. Labeled controls found: ${ariaButtons.length}.`,
           passed,
           badge: passed ? 'PASS (AA)' : 'WARN'
         };
@@ -187,59 +187,67 @@ function initDiagnosticsRunner() {
           desc: `Canvas 2D initialized • Viewport: ${width}×${height}px (${dpr}x DPR) • Zero horizontal layout overflow`,
           logMsg: `Canvas 2D Context active. Screen: ${width}x${height} (${dpr}x DPR). Overflow check: ${noHorizOverflow ? 'CLEAN' : 'OVERFLOW'}.`,
           passed,
-          badge: passed ? 'PASS (60FPS)' : 'WARN'
+          badge: passed ? 'PASS (RENDER)' : 'WARN'
         };
       })(),
 
-      // Test 4: Real-time Performance & DOM Node Health
+      // Test 4: Navigation timing and DOM size snapshot (not a frame-rate claim)
       (() => {
         const totalNodes = document.getElementsByTagName('*').length;
         const totalScripts = document.querySelectorAll('script').length;
-        const perfTime = Math.round(performance.now());
-        const heapEstimate = performance.memory ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB heap` : 'Standard Heap';
-        const passed = totalNodes > 0 && perfTime > 0;
+        const navigation = performance.getEntriesByType('navigation')[0];
+        const loadTime = navigation ? Math.round(navigation.loadEventEnd - navigation.startTime) : null;
+        const hasTiming = Number.isFinite(loadTime) && loadTime >= 0;
+        const heapEstimate = performance.memory
+          ? `${Math.round(performance.memory.usedJSHeapSize / 1048576)}MB heap`
+          : 'Heap metrics unavailable in this browser';
+        const passed = totalNodes > 0 && hasTiming;
         return {
           tag: 'PERF-04',
-          title: 'DOM Architecture & Performance Budget',
-          desc: `${totalNodes} DOM elements scanned • ${totalScripts} script tags loaded • Memory: ${heapEstimate} • Execution: ${perfTime}ms`,
-          logMsg: `DOM Node Budget: ${totalNodes} nodes. ${totalScripts} scripts loaded. Memory: ${heapEstimate}. Execution offset: ${perfTime}ms.`,
+          title: 'DOM & Navigation Timing Snapshot',
+          desc: `${totalNodes} DOM elements • ${totalScripts} script tags • ${heapEstimate} • Page load: ${hasTiming ? `${loadTime}ms` : 'timing unavailable'}`,
+          logMsg: `Measured ${totalNodes} DOM elements and ${totalScripts} scripts. Navigation load event: ${hasTiming ? `${loadTime}ms` : 'not yet available'}.`,
           passed,
-          badge: passed ? `PASS (${perfTime}ms)` : 'WARN'
+          badge: passed ? 'MEASURED' : 'UNAVAILABLE'
         };
       })(),
 
-      // Test 5: Real-time State Engine & Session Integrity
+      // Test 5: Validate observable browser state only; do not claim hidden listener integrity
       (() => {
         const theme = document.documentElement.getAttribute('data-theme') || 'light';
-        const qaRepairActive = typeof window.initQaRepair === 'function' || document.body.dataset.qaStage !== undefined;
         const scrollRestoration = history.scrollRestoration || 'auto';
-        const passed = true;
+        const validTheme = theme === 'light' || theme === 'dark';
+        const validScrollRestoration = scrollRestoration === 'auto' || scrollRestoration === 'manual';
+        const passed = validTheme && validScrollRestoration;
         return {
           tag: 'STATE-05',
-          title: 'State Engine & Session Integrity',
-          desc: `Theme state: [${theme}] • QA Repair Engine: active • Scroll restoration mode: ${scrollRestoration} • Clean event bindings`,
-          logMsg: `Session state verified. Active theme: ${theme}. Scroll restoration: ${scrollRestoration}. QA Repair Module loaded.`,
+          title: 'Theme & Browser State Validation',
+          desc: `Theme: [${theme}] • Scroll restoration: ${scrollRestoration} • No claim is made about unobservable event-listener state.`,
+          logMsg: `Theme value ${validTheme ? 'valid' : 'invalid'}; scroll restoration ${validScrollRestoration ? 'valid' : 'invalid'}.`,
           passed,
-          badge: passed ? 'PASS (STATE_OK)' : 'WARN'
+          badge: passed ? 'PASS' : 'WARN'
         };
       })(),
 
-      // Test 6: Real-time Interactive Touch Targets & UX Audit
+      // Test 6: Report actual target dimensions without claiming full WCAG conformance
       (() => {
-        const interactiveElements = Array.from(document.querySelectorAll('button, a, input, select'));
-        let optimalTargets = 0;
+        const interactiveElements = Array.from(document.querySelectorAll('button, a[href], input, select, textarea, [role="button"]'))
+          .filter(el => !el.hasAttribute('disabled') && el.getAttribute('aria-hidden') !== 'true');
+        let atLeast24 = 0;
+        let atLeast44 = 0;
         interactiveElements.forEach(el => {
           const rect = el.getBoundingClientRect();
-          if (rect.width >= 32 && rect.height >= 32) optimalTargets++;
+          if (rect.width >= 24 && rect.height >= 24) atLeast24++;
+          if (rect.width >= 44 && rect.height >= 44) atLeast44++;
         });
-        const passed = interactiveElements.length > 0;
+        const passed = interactiveElements.length > 0 && atLeast24 === interactiveElements.length;
         return {
           tag: 'UX-06',
-          title: 'Interactive Touch Targets & UX Audit',
-          desc: `Audited ${interactiveElements.length} interactive elements • ${optimalTargets}/${interactiveElements.length} meet touch size target guidelines`,
-          logMsg: `Interactive UX Target Audit: ${optimalTargets}/${interactiveElements.length} elements optimized for touch/click target guidelines.`,
+          title: 'Interactive Target Size Audit',
+          desc: `${atLeast24}/${interactiveElements.length} targets are at least 24×24px • ${atLeast44}/${interactiveElements.length} are at least 44×44px`,
+          logMsg: `Measured ${interactiveElements.length} interactive targets: ${atLeast24} at least 24×24px; ${atLeast44} at least 44×44px.`,
           passed,
-          badge: passed ? 'PASS (UX_OK)' : 'WARN'
+          badge: passed ? 'PASS (SIZE)' : 'WARN'
         };
       })()
     ];
@@ -253,7 +261,7 @@ function initDiagnosticsRunner() {
     panel.setAttribute('aria-hidden', 'false');
 
     clearLogs();
-    appendLog('INIT', 'Starting QA Diagnostic System Audit (6 Test Suites)...', 'info');
+    appendLog('INIT', 'Starting live browser checks (6 test suites)...', 'info');
 
     // Reset UI states
     stepItems.forEach((item, idx) => {
@@ -315,11 +323,13 @@ function initDiagnosticsRunner() {
           const allPassed = testResults.every(r => r.passed);
           if (statusBadge) {
             statusBadge.textContent = allPassed
-              ? '100% QUALITY SCORE • ALL LIVE CHECKS PASSED (GRADE A+)'
+              ? 'ALL LIVE CHECKS PASSED'
               : 'DIAGNOSTICS COMPLETED WITH WARNINGS';
             statusBadge.className = allPassed ? 'diag-status-badge passed' : 'diag-status-badge running';
           }
-          appendLog('SUMMARY', `QA Diagnostic Run Complete: 6/6 Executed | 0 Defects Found | Quality Score: 100/100`, 'pass');
+          const passedCount = testResults.filter(result => result.passed).length;
+          const failedCount = testResults.length - passedCount;
+          appendLog('SUMMARY', `Completed ${testResults.length} checks: ${passedCount} passed, ${failedCount} warnings/failures. This is a live snapshot, not a certified quality score.`, failedCount ? 'info' : 'pass');
         }
       }, intervals[index]);
     });

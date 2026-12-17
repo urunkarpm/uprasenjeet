@@ -38,6 +38,7 @@ export function initDotsCanvas() {
 
   let currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
   let dots = [];
+  let dotsByColor = [[], [], [], []];
 
   const hoverRadius = 135;
   const hoverRadiusSq = hoverRadius * hoverRadius;
@@ -55,6 +56,7 @@ export function initDotsCanvas() {
 
   function buildDots() {
     dots = [];
+    dotsByColor = [[], [], [], []];
     width = window.innerWidth || document.documentElement.clientWidth;
     height = window.innerHeight || document.documentElement.clientHeight;
 
@@ -78,10 +80,17 @@ export function initDotsCanvas() {
 
     for (let x = 0; x <= width + step; x += step) {
       for (let y = 0; y <= height + step; y += step) {
-        dots.push(createDot(x + 1.5,            y + 1.5,            0));
-        dots.push(createDot(x + halfStep + 1.5, y + 1.5,            1));
-        dots.push(createDot(x + 1.5,            y + halfStep + 1.5, 2));
-        dots.push(createDot(x + halfStep + 1.5, y + halfStep + 1.5, 3));
+        const positions = [
+          [x + 1.5, y + 1.5, 0],
+          [x + halfStep + 1.5, y + 1.5, 1],
+          [x + 1.5, y + halfStep + 1.5, 2],
+          [x + halfStep + 1.5, y + halfStep + 1.5, 3]
+        ];
+        positions.forEach(([dotX, dotY, colorType]) => {
+          const dot = createDot(dotX, dotY, colorType);
+          dots.push(dot);
+          dotsByColor[colorType].push(dot);
+        });
       }
     }
   }
@@ -174,42 +183,36 @@ export function initDotsCanvas() {
     ctx.clearRect(0, 0, width, height);
     const palette = colorPalettes[currentTheme] || colorPalettes.dark;
 
-    const staticPaths = [new Path2D(), new Path2D(), new Path2D(), new Path2D()];
-    const displacedDots = [];
+    // Reuse the four build-time buckets. No Path2D objects or temporary arrays
+    // are allocated in the animation frame.
+    for (let colorIndex = 0; colorIndex < dotsByColor.length; colorIndex++) {
+      const color = palette[colorIndex];
+      ctx.beginPath();
+      const bucket = dotsByColor[colorIndex];
+      for (let i = 0; i < bucket.length; i++) {
+        const dot = bucket[i];
+        if (!dot.isDisplaced) {
+          ctx.moveTo(dot.x + baseRadius, dot.y);
+          ctx.arc(dot.x, dot.y, baseRadius, 0, Math.PI * 2);
+        }
+      }
+      ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${color.baseAlpha})`;
+      ctx.fill();
+    }
 
     for (let i = 0; i < dots.length; i++) {
       const dot = dots[i];
-      if (!dot.isDisplaced) {
-        const p = staticPaths[dot.colorType];
-        p.moveTo(dot.x + baseRadius, dot.y);
-        p.arc(dot.x, dot.y, baseRadius, 0, Math.PI * 2);
-      } else {
-        displacedDots.push(dot);
-      }
-    }
-
-    for (let cIndex = 0; cIndex < 4; cIndex++) {
-      const c = palette[cIndex];
-      ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${c.baseAlpha})`;
-      ctx.fill(staticPaths[cIndex]);
-    }
-
-    for (let i = 0; i < displacedDots.length; i++) {
-      const dot = displacedDots[i];
-      const c = palette[dot.colorType];
+      if (!dot.isDisplaced) continue;
+      const color = palette[dot.colorType];
       ctx.beginPath();
       ctx.arc(dot.x, dot.y, dot.currentRadius, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${dot.currentAlpha})`;
+      ctx.fillStyle = `rgba(${color.r}, ${color.g}, ${color.b}, ${dot.currentAlpha})`;
       ctx.fill();
     }
   }
 
-  function isStageActive() {
-    return !document.body.dataset.qaStage || document.body.dataset.qaStage === '5';
-  }
-
   function startLoop() {
-    if (document.hidden || !isStageActive()) return;
+    if (document.hidden) return;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReducedMotion) {
       render();
@@ -222,7 +225,7 @@ export function initDotsCanvas() {
   }
 
   function loop() {
-    if (document.hidden || !isStageActive()) {
+    if (document.hidden) {
       isLoopRunning = false;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       return;
@@ -244,13 +247,12 @@ export function initDotsCanvas() {
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && isStageActive()) {
+    if (!document.hidden) {
       startLoop();
     }
   });
 
   window.addEventListener('mousemove', (e) => {
-    if (!isStageActive()) return;
     mouse.x = e.clientX;
     mouse.y = e.clientY;
     mouse.active = true;
