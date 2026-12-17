@@ -70,6 +70,33 @@ body.intro-pending {
   white-space: nowrap;
 }
 
+/* Keep the mobile intro on composited layers wherever possible. */
+@media (max-width: 600px) {
+  #site-intro {
+    will-change: opacity;
+  }
+
+  .intro-logo-flight {
+    backface-visibility: hidden;
+    -webkit-font-smoothing: antialiased;
+    transform: translateZ(0);
+    will-change: transform, color;
+  }
+
+  .intro-logo-flight *,
+  .intro-logo-flight .logo-symbol-svg,
+  .intro-logo-flight .logo-symbol-svg .logo-check,
+  .intro-logo-flight .logo-symbol-svg .logo-spark {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .intro-ripple-ring {
+    backface-visibility: hidden;
+    transform: translate3d(-50%, -50%, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #site-intro {
     display: none;
