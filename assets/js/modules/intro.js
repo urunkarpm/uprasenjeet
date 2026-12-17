@@ -55,12 +55,8 @@ export async function initIntro() {
     const offsetY = window.innerHeight / 2 - (target.top + target.height / 2);
     const centeredTransform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
 
-    // The intro surface is inverted from the page theme, so the centered
-    // logo must use the contrasting color to remain visible against it.
-    const introSurfaceColor = getComputedStyle(overlay)
-      .getPropertyValue('--intro-ripple-color').trim();
-    const pageLogoColor = getComputedStyle(headerLogo).color;
-    if (introSurfaceColor) flight.style.color = introSurfaceColor;
+    // Keep the logo in its original header color throughout the intro.
+    // Because the intro surface is inverted, this is also the contrasting color.
 
     flight.style.transform = centeredTransform;
     document.body.appendChild(flight);
@@ -81,18 +77,12 @@ export async function initIntro() {
 
     await travel.finished;
 
-    // As the ripple uncovers the real page, switch the logo from the
-    // intro-surface contrast color to the normal page/header logo color.
-    flight.style.transition = 'color 180ms ease';
-
     const originX = target.left + target.width / 2;
     const originY = target.top + target.height / 2;
     overlay.style.setProperty('--intro-origin-x', `${originX}px`);
     overlay.style.setProperty('--intro-origin-y', `${originY}px`);
     overlay.style.setProperty('--intro-reveal-radius', '0px');
     overlay.classList.add('is-rippling');
-    if (pageLogoColor) flight.style.color = pageLogoColor;
-
     const maxRadius = Math.ceil(Math.hypot(
       Math.max(originX, window.innerWidth - originX),
       Math.max(originY, window.innerHeight - originY)
