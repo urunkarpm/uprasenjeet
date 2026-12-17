@@ -70,8 +70,8 @@ export async function initIntro() {
 
     const travel = flight.animate(
       [
-        { transform: centeredTransform },
-        { transform: 'translate3d(0, 0, 0) scale(1)' }
+        { transform: centeredTransform, color: introLogoColor || headerLogoColor },
+        { transform: 'translate3d(0, 0, 0) scale(1)', color: headerLogoColor }
       ],
       {
         duration: LOGO_TRAVEL_MS,
@@ -82,8 +82,8 @@ export async function initIntro() {
 
     await travel.finished;
 
-    // Match the real header logo as the ripple begins to reveal the page.
-    flight.style.transition = 'color 180ms ease';
+    // Lock the final color to the header value. Color is interpolated during
+    // the travel animation, avoiding a visible color snap when it arrives.
     if (headerLogoColor) flight.style.color = headerLogoColor;
 
     const originX = target.left + target.width / 2;
