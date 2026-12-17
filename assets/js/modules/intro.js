@@ -4,6 +4,7 @@
 
 const INTRO_HOLD_MS = 2000;
 const LOGO_TRAVEL_MS = 900;
+const MOBILE_LOGO_TRAVEL_MS = 1050;
 const RIPPLE_REVEAL_MS = 1100;
 
 const wait = (duration) => new Promise((resolve) => window.setTimeout(resolve, duration));
@@ -50,7 +51,18 @@ export async function initIntro() {
     flight.style.width = `${target.width}px`;
     flight.style.height = `${target.height}px`;
 
-    const scale = Math.min(3.6, Math.max(3.1, window.innerWidth / 380));
+    const isMobile = window.matchMedia('(max-width: 600px)').matches;
+    // Keep a deliberate gutter around the enlarged wordmark on narrow screens.
+    // Desktop retains the original scale; mobile scales to the available width.
+    const mobileSidePadding = 32;
+    const mobileAvailableWidth = Math.max(0, window.innerWidth - mobileSidePadding * 2);
+    const scale = isMobile
+      ? Math.min(2.6, mobileAvailableWidth / target.width)
+      : Math.min(3.6, Math.max(3.1, window.innerWidth / 380));
+    const travelDuration = isMobile ? MOBILE_LOGO_TRAVEL_MS : LOGO_TRAVEL_MS;
+    const travelEasing = isMobile
+      ? 'cubic-bezier(0.22, 0.61, 0.36, 1)'
+      : 'cubic-bezier(0.22, 1, 0.36, 1)';
     const offsetX = window.innerWidth / 2 - (target.left + target.width / 2);
     const offsetY = window.innerHeight / 2 - (target.top + target.height / 2);
     const centeredTransform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
@@ -78,8 +90,8 @@ export async function initIntro() {
         { transform: 'translate3d(0, 0, 0) scale(1)' }
       ],
       {
-        duration: LOGO_TRAVEL_MS,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        duration: travelDuration,
+        easing: travelEasing,
         fill: 'forwards'
       }
     );
@@ -90,8 +102,8 @@ export async function initIntro() {
         { color: headerLogoColor }
       ],
       {
-        duration: LOGO_TRAVEL_MS,
-        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        duration: travelDuration,
+        easing: isMobile ? 'cubic-bezier(0.4, 0, 0.2, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)',
         fill: 'forwards'
       }
     );
