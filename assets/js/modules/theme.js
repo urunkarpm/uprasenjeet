@@ -93,12 +93,17 @@ function ensureTransitionStyles() {
 }
 
 function createSunScene() {
+  const cover = document.createElement('div');
+  cover.className = 'sun-cycle-page-cover';
+  cover.setAttribute('aria-hidden', 'true');
+
   const scene = document.createElement('div');
   scene.className = 'sun-cycle-scene';
   scene.setAttribute('aria-hidden', 'true');
   scene.innerHTML = '<div class="sun-cycle-stars"></div><div class="sun-cycle-sun"></div><div class="sun-cycle-horizon"></div>';
-  document.body.appendChild(scene);
-  return scene;
+
+  document.body.append(cover, scene);
+  return { scene, cover };
 }
 
 export async function toggleTheme() {
@@ -162,13 +167,13 @@ export async function toggleTheme() {
       });
     }
 
-    await new Promise(resolve => {
-      sunAnimation.onfinish = resolve;
-      sunAnimation.oncancel = resolve;
-    });
-
-    // The sky masks the palette change so the page transforms as one scene.
-    applyTheme(newTheme);
+    await Promise.all([
+      new Promise(resolve => {
+        sunAnimation.onfinish = resolve;
+        sunAnimation.oncancel = resolve;
+      }),
+      pageWipe.finished
+    ]);
 
     await scene.animate(
       [{ opacity: 1 }, { opacity: 0 }],
