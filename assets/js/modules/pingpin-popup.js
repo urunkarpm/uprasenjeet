@@ -30,8 +30,10 @@ export function initPingpinPopup() {
     const minTop = getHeaderHeight() + 8;
 
     if (isMobile) {
-      const topPos = Math.max(minTop, Math.min(rect.top + 8, window.innerHeight - 200));
-      popup.style.top = `${topPos}px`;
+      // Keep the popup anchored below the header. Never chase the scrolling card:
+      // updating a fixed popup from the card's rect on every scroll makes it feel
+      // like the page itself is being pulled along.
+      popup.style.top = `${minTop + 8}px`;
       popup.style.left = '16px';
       popup.style.right = '16px';
       popup.style.width = 'calc(100vw - 32px)';
@@ -153,9 +155,9 @@ export function initPingpinPopup() {
       if (isInSpotlightZone) {
         if (!document.body.classList.contains('spotlight-active')) {
           showSpotlight();
-        } else {
-          updatePopupPosition();
         }
+        // On mobile the popup stays fixed beneath the header while the user
+        // scrolls through the PingPin + Holiday2API tile range.
       } else {
         if (document.body.classList.contains('spotlight-active')) {
           hideSpotlight();
