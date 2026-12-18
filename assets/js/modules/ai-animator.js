@@ -1,60 +1,67 @@
 /* ==========================================================================
-   BLUEPRINT STUDIO — AI BRAND ANIMATOR MODULE
+   AI WORDMARK ACCENT CYCLING
    ========================================================================== */
 
 export function initAiAnimator() {
-  const aiBrandColors = [
-    '#D97757', '#FAF9F5', '#B0AEA5', '#E8E6DC', // Claude
-    '#078EFA', '#AD89EB', '#FFFFFF',           // Gemini
-    '#10A37F', '#FAFAFA', '#0F0F0F',           // ChatGPT
-    '#000000', '#868686', '#FDFDFD',           // Grok
-    '#F24E1E', '#FF7262', '#A259FF', '#1ABCFE', '#0ACF83' // Figma
-  ];
+  const aiWord = document.getElementById('ai-animated-word');
+  if (!aiWord) return;
 
-  const targets = [
-    document.getElementById('ai-animated-word')
-  ].filter(Boolean);
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    return;
+  }
 
-  if (targets.length === 0) return;
+  // Theme-safe brand accents that keep readable contrast on both light and dark surfaces.
+  const palettes = {
+    dark: ['#E5A737', '#D97757', '#60A5FA', '#C084FC', '#4ADE80', '#FF7262'],
+    light: ['#8F5B0D', '#B8502C', '#1D4ED8', '#7C3AED', '#137738', '#C2410C']
+  };
 
   let colorIndex = 0;
   let timerId = null;
   let isVisible = true;
-  let currentDelay = 60;
+  let currentDelay = 120;
 
-  targets.forEach(el => { el.style.transition = 'color 0.35s ease'; });
+  aiWord.style.transition = 'color 0.35s ease';
+
+  function getPalette() {
+    const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    return palettes[theme];
+  }
 
   function step() {
     if (document.hidden || !isVisible) return;
-    targets.forEach(el => { el.style.color = aiBrandColors[colorIndex]; });
-    colorIndex = (colorIndex + 1) % aiBrandColors.length;
+    const activePalette = getPalette();
+    aiWord.style.color = activePalette[colorIndex % activePalette.length];
+    colorIndex = (colorIndex + 1) % activePalette.length;
 
-    if (currentDelay < 2000) currentDelay = Math.min(Math.round(currentDelay * 1.15), 2000);
-    timerId = setTimeout(step, currentDelay);
+    if (currentDelay < 2200) {
+      currentDelay = Math.min(Math.round(currentDelay * 1.15), 2200);
+    }
+    timerId = window.setTimeout(step, currentDelay);
   }
 
   function start(fast = false) {
-    clearTimeout(timerId);
-    if (fast) currentDelay = 60;
+    window.clearTimeout(timerId);
+    if (fast) currentDelay = 120;
     step();
   }
 
-  const aiWord = document.getElementById('ai-animated-word');
-  if (aiWord) {
+  if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       isVisible = entry.isIntersecting;
       if (isVisible) start(false);
-      else clearTimeout(timerId);
+      else window.clearTimeout(timerId);
     }, { threshold: 0.1 }).observe(aiWord);
-
-    aiWord.style.cursor = 'pointer';
-    aiWord.addEventListener('mouseenter', () => start(true));
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) clearTimeout(timerId);
+    if (document.hidden) window.clearTimeout(timerId);
     else if (isVisible) start(false);
   });
+
+  new MutationObserver(() => {
+    if (isVisible && !document.hidden) start(false);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
   start(true);
 }

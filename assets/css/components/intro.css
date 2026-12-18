@@ -80,17 +80,14 @@ body.intro-pending {
     backface-visibility: hidden;
     -webkit-font-smoothing: antialiased;
     transform: translateZ(0);
-    will-change: transform, color;
+    will-change: transform;
   }
 
   .intro-logo-flight .brand-logo-img {
     will-change: opacity;
   }
 
-  .intro-logo-flight *,
-  .intro-logo-flight .logo-symbol-svg,
-  .intro-logo-flight .logo-symbol-svg .logo-check,
-  .intro-logo-flight .logo-symbol-svg .logo-spark {
+  .intro-logo-flight * {
     transition: none !important;
     animation: none !important;
   }

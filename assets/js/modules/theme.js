@@ -51,7 +51,10 @@ export function initTheme() {
   let savedTheme = 'light';
 
   try {
-    savedTheme = localStorage.getItem('theme-pref') || 'light';
+    const stored = localStorage.getItem('theme-pref');
+    if (stored === 'dark' || stored === 'light') {
+      savedTheme = stored;
+    }
   } catch {
     // Default to light when storage is unavailable.
   }

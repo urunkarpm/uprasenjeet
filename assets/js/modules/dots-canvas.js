@@ -9,10 +9,8 @@ export function initDotsCanvas() {
   document.body.style.backgroundImage = 'none';
   document.body.classList.add('canvas-dots-active');
 
-  canvas.style.willChange = 'transform';
-  canvas.style.transform = 'translateZ(0)';
-
   const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true }) || canvas.getContext('2d');
+  if (!ctx) return;
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -259,13 +257,15 @@ export function initDotsCanvas() {
     startLoop();
   });
 
-  window.addEventListener('mouseleave', () => {
-    if (!isStageActive()) return;
+  function resetMouse() {
     mouse.active = false;
     mouse.x = -1000;
     mouse.y = -1000;
     startLoop();
-  });
+  }
+
+  document.addEventListener('mouseleave', resetMouse);
+  window.addEventListener('blur', resetMouse);
 
 
 
@@ -296,7 +296,9 @@ export function initDotsCanvas() {
   });
 
   const observer = new MutationObserver(() => {
-    currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    const nextTheme = document.documentElement.getAttribute('data-theme') || 'light';
+    if (nextTheme === currentTheme) return;
+    currentTheme = nextTheme;
     startLoop();
   });
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

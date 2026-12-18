@@ -21,3 +21,5 @@ Thumbs.db
 .agentsroom/fork-context-*.txt
 .agents/mcp_config.json
 /.agentsroom/
+.agents/hooks.json
+.agents/agentsroom-hook.cmd

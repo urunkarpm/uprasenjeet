@@ -1,57 +1,11 @@
 /* ==========================================================================
-   BLUEPRINT STUDIO — UI/UX INTERACTIVE ANIMATIONS MODULE
+   SCROLL REVEAL ANIMATIONS
    ========================================================================== */
-
-function isTouchOrReducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-         window.matchMedia('(max-width: 768px)').matches ||
-         window.matchMedia('(pointer: coarse)').matches;
-}
-
-export function initMagneticButtons() {
-  // Disabled: Unwanted magnetic displacement and mousemove churn removed for smooth, predictable interactions
-}
-
-export function initCardTiltAndSpotlight() {
-  // Disabled: CPU-heavy 3D perspective tilt and radial gradient repaints removed in favor of hardware-accelerated CSS hover states
-}
-
-export function initCounterMetrics() {
-  const counterElements = document.querySelectorAll('[data-counter]');
-  if (counterElements.length === 0) return;
-
-  const observer = new IntersectionObserver((entries, obs) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      const el = entry.target;
-      const targetVal = parseFloat(el.getAttribute('data-counter'));
-      const duration = parseInt(el.getAttribute('data-duration') || '1500', 10);
-      const prefix = el.getAttribute('data-prefix') || '';
-      const suffix = el.getAttribute('data-suffix') || '';
-      
-      let startTimestamp = null;
-      const step = (timestamp) => {
-        if (!startTimestamp) startTimestamp = timestamp;
-        const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-        el.textContent = `${prefix}${Math.floor(progress * targetVal)}${suffix}`;
-        if (progress < 1) window.requestAnimationFrame(step);
-        else el.textContent = `${prefix}${targetVal}${suffix}`;
-      };
-
-      window.requestAnimationFrame(step);
-      obs.unobserve(el);
-    });
-  }, { threshold: 0.3 });
-
-  counterElements.forEach(el => observer.observe(el));
-}
 
 export function initScrollReveal() {
   const revealElements = document.querySelectorAll('.reveal-on-scroll');
   if (revealElements.length === 0) return;
 
-  // Keep the first viewport visible immediately; reveal later content as it
-  // approaches the viewport. IntersectionObserver avoids per-frame scroll work.
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reducedMotion || !('IntersectionObserver' in window)) {
     revealElements.forEach(el => el.classList.add('is-revealed'));
@@ -66,8 +20,8 @@ export function initScrollReveal() {
     });
   }, {
     root: null,
-    rootMargin: '0px 0px -8% 0px',
-    threshold: 0.08
+    rootMargin: '0px',
+    threshold: 0.02
   });
 
   revealElements.forEach(el => {
@@ -80,14 +34,6 @@ export function initScrollReveal() {
   });
 }
 
-export function initTextScramble() {
-  // Disabled: Random character scramble animation removed site-wide
-}
-
 export function initAnimations() {
   initScrollReveal();
-  initMagneticButtons();
-  initCardTiltAndSpotlight();
-  initCounterMetrics();
 }
-

@@ -99,6 +99,8 @@
   --header-link-active-bg: rgba(229, 167, 55, 0.16);
   --header-link-active-border: rgba(229, 167, 55, 0.45);
   --header-link-active-text: #E5A737;
+  --header-pill-bg: rgba(255, 255, 255, 0.05);
+  --header-pill-border: rgba(255, 255, 255, 0.14);
 
   --footer-bg: #070A11;
   --footer-border: #1E293B;
@@ -172,6 +174,8 @@
   --header-link-active-bg: rgba(212, 148, 40, 0.18);
   --header-link-active-border: rgba(212, 148, 40, 0.50);
   --header-link-active-text: #8F5B0D;
+  --header-pill-bg: rgba(0, 0, 0, 0.04);
+  --header-pill-border: rgba(0, 0, 0, 0.14);
 
   --footer-bg: #EBE6DC;
   --footer-border: #DCD5C9;
@@ -197,7 +201,7 @@ html {
   font-family: var(--font-sans);
   font-size: 16px;
   scroll-behavior: smooth;
-  scroll-padding-top: 20px;
+  scroll-padding-top: 84px;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   transition: background-color var(--transition-normal), color var(--transition-normal);

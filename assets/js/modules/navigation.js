@@ -72,6 +72,13 @@ export function initNavigation() {
         updateMenuState(false);
       }
     });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mainNav.classList.contains('mobile-open')) {
+        updateMenuState(false);
+        mobileMenuToggle.focus();
+      }
+    });
   }
 
   // Tracked sections corresponding to navigation links

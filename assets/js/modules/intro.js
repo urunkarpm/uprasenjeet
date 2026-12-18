@@ -2,10 +2,11 @@
    PORTFOLIO INTRO — CENTERED WORDMARK TO HEADER + RADIAL REVEAL
    ========================================================================== */
 
-const INTRO_HOLD_MS = 2000;
-const LOGO_TRAVEL_MS = 900;
-const MOBILE_LOGO_TRAVEL_MS = 1050;
-const RIPPLE_REVEAL_MS = 1100;
+const INTRO_HOLD_MS = 450;
+const LOGO_TRAVEL_MS = 650;
+const MOBILE_LOGO_TRAVEL_MS = 750;
+const RIPPLE_REVEAL_MS = 750;
+const INTRO_FAILSAFE_MS = 4500;
 const INTRO_SOUND_SRC = 'assets/audio/intro-click.mp3';
 
 function createIntroAudio() {
@@ -17,7 +18,9 @@ function createIntroAudio() {
 
 const wait = (duration) => new Promise((resolve) => window.setTimeout(resolve, duration));
 
-function revealImmediately(overlay) {
+function cleanupIntroNodes(overlay) {
+  document.querySelector('.intro-logo-flight')?.remove();
+  document.querySelector('.intro-ripple-ring')?.remove();
   overlay?.remove();
   document.body.classList.remove('intro-pending');
   document.body.style.overflow = '';
@@ -28,15 +31,23 @@ export async function initIntro() {
   const headerLogo = document.querySelector('.site-header .brand-logo');
 
   if (!overlay || !headerLogo) {
-    revealImmediately(overlay);
+    cleanupIntroNodes(overlay);
     return;
   }
 
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
       typeof Element.prototype.animate !== 'function') {
-    revealImmediately(overlay);
+    cleanupIntroNodes(overlay);
     return;
   }
+
+  let finished = false;
+  const failsafeId = window.setTimeout(() => {
+    if (!finished) {
+      finished = true;
+      cleanupIntroNodes(overlay);
+    }
+  }, INTRO_FAILSAFE_MS);
 
   try {
     if (document.fonts?.ready) {
@@ -59,9 +70,11 @@ export async function initIntro() {
       ]);
     }
 
+    if (finished) return;
+
     const target = headerLogo.getBoundingClientRect();
     if (!target.width || !target.height) {
-      revealImmediately(overlay);
+      cleanupIntroNodes(overlay);
       return;
     }
 
@@ -76,8 +89,6 @@ export async function initIntro() {
     flight.style.height = `${target.height}px`;
 
     const isMobile = window.matchMedia('(max-width: 600px)').matches;
-    // Keep a deliberate gutter around the enlarged wordmark on narrow screens.
-    // Desktop retains the original scale; mobile scales to the available width.
     const mobileSidePadding = 32;
     const mobileAvailableWidth = Math.max(0, window.innerWidth - mobileSidePadding * 2);
     const scale = isMobile
@@ -90,14 +101,6 @@ export async function initIntro() {
     const offsetX = window.innerWidth / 2 - (target.left + target.width / 2);
     const offsetY = window.innerHeight / 2 - (target.top + target.height / 2);
     const centeredTransform = `translate3d(${offsetX}px, ${offsetY}px, 0) scale(${scale})`;
-
-    // The intro surface is the inverse of --bg-primary. Use the page
-    // background color for the centered logo so it contrasts with that surface.
-    // Once it reaches the header, restore the exact original header logo color.
-    const introLogoColor = getComputedStyle(overlay)
-      .getPropertyValue('--bg-primary').trim();
-    const headerLogoColor = getComputedStyle(headerLogo).color;
-    if (introLogoColor) flight.style.color = introLogoColor;
 
     const isDarkTheme = document.documentElement.dataset.theme === 'dark';
     const flightLightImg = flight.querySelector('.brand-logo-img--on-light');
@@ -131,21 +134,14 @@ export async function initIntro() {
     document.body.appendChild(flight);
 
     await wait(INTRO_HOLD_MS);
-
     window.removeEventListener('pointerdown', unlockAudio);
     window.removeEventListener('keydown', unlockAudio);
 
-    // Play the electronic click right as the logo begins moving to the header.
-    // Autoplay policies may block unmuted audio before user interaction.
-    introAudio?.play().catch((err) => {
-      if (err?.name === 'NotAllowedError') {
-        console.info('Intro audio blocked by browser autoplay policy until user interaction.');
-      }
-    });
+    if (finished) return;
 
-    // Animate position/scale and color independently. The logo's color needs
-    // a gentler ease than the fast spatial move, especially in dark mode where
-    // the contrast shift is more perceptually obvious.
+    // Autoplay policies may block unmuted audio before user interaction; fail silently.
+    introAudio?.play().catch(() => {});
+
     flight.style.transition = 'none';
     const travel = flight.animate(
       [
@@ -155,18 +151,6 @@ export async function initIntro() {
       {
         duration: travelDuration,
         easing: travelEasing,
-        fill: 'forwards'
-      }
-    );
-
-    const colorTravel = flight.animate(
-      [
-        { color: introLogoColor || headerLogoColor },
-        { color: headerLogoColor }
-      ],
-      {
-        duration: travelDuration,
-        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
         fill: 'forwards'
       }
     );
@@ -184,10 +168,8 @@ export async function initIntro() {
       );
     }
 
-    await Promise.all([travel.finished, colorTravel.finished, ...imageAnims]);
-
-    // Keep the final computed header color after both animations settle.
-    if (headerLogoColor) flight.style.color = headerLogoColor;
+    await Promise.all([travel.finished, ...imageAnims]);
+    if (finished) return;
 
     const originX = target.left + target.width / 2;
     const originY = target.top + target.height / 2;
@@ -195,6 +177,7 @@ export async function initIntro() {
     overlay.style.setProperty('--intro-origin-y', `${originY}px`);
     overlay.style.setProperty('--intro-reveal-radius', '0px');
     overlay.classList.add('is-rippling');
+
     const maxRadius = Math.ceil(Math.hypot(
       Math.max(originX, window.innerWidth - originX),
       Math.max(originY, window.innerHeight - originY)
@@ -208,9 +191,6 @@ export async function initIntro() {
     ripple.style.borderColor = getComputedStyle(overlay).getPropertyValue('--intro-ripple-color').trim();
     document.body.appendChild(ripple);
 
-    // Avoid animating mask gradients and ring dimensions on mobile: both can
-    // trigger a full-viewport repaint on every frame. Pre-size the ring once,
-    // then animate only transform/opacity so the browser can composite it.
     const supportsMask = !isMobile && window.CSS?.supports?.(
       'mask-image',
       'radial-gradient(circle at 50% 50%, transparent 0, #000 1px)'
@@ -224,7 +204,7 @@ export async function initIntro() {
       ripple.style.willChange = 'transform, opacity';
     }
 
-    const rippleMotion = ripple.animate(
+    ripple.animate(
       isMobile
         ? [
             { transform: 'translate3d(-50%, -50%, 0) scale(0.001)', opacity: 0.85 },
@@ -256,12 +236,9 @@ export async function initIntro() {
     );
 
     await reveal.finished;
-    ripple.remove();
-    flight.remove();
-    revealImmediately(overlay);
-  } catch (error) {
-    document.querySelector('.intro-logo-flight')?.remove();
-    document.querySelector('.intro-ripple-ring')?.remove();
-    revealImmediately(overlay);
+  } finally {
+    finished = true;
+    window.clearTimeout(failsafeId);
+    cleanupIntroNodes(overlay);
   }
 }
