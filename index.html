@@ -85,8 +85,8 @@
   
   <!-- Direct CSS Loading (Non-blocking) -->
   <link rel="stylesheet" href="assets/css/base/variables.css?v=1.0.1" />
-  <link rel="stylesheet" href="assets/css/components/components.css?v=1.0.5" />
-  <link rel="stylesheet" href="assets/css/components/intro.css?v=1.0.4" />
+  <link rel="stylesheet" href="assets/css/components/components.css?v=1.0.7" />
+  <link rel="stylesheet" href="assets/css/components/intro.css?v=1.0.5" />
 </head>
 <body class="intro-pending">
 
@@ -105,12 +105,21 @@
   <header class="site-header">
     <div class="header-inner">
       <a href="#" class="brand-logo" aria-label="uprasenjeet homepage">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="28" height="28" fill="none" class="logo-symbol-svg" aria-hidden="true">
-          <path d="M16 4L26 8V15C26 21.2 21.9 26.4 16 28C10.1 26.4 6 21.2 6 15V8L16 4Z" class="logo-shield" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-          <path d="M11 15.5L14.5 19L21 11.5" class="logo-check" stroke="var(--accent-amber-text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M22 4C22 6 23.5 7.5 25.5 7.5C23.5 7.5 22 9 22 11C22 9 20.5 7.5 18.5 7.5C20.5 7.5 22 6 22 4Z" class="logo-spark" fill="var(--accent-amber-text)"/>
-        </svg>
-        <span class="logo-text">uprasenjeet</span>
+        <img
+          src="assets/images/uprasenjeet-logo-dark.png"
+          alt="uprasenjeet"
+          width="175"
+          height="28"
+          class="brand-logo-img brand-logo-img--on-light"
+        />
+        <img
+          src="assets/images/uprasenjeet-logo.png"
+          alt=""
+          aria-hidden="true"
+          width="175"
+          height="28"
+          class="brand-logo-img brand-logo-img--on-dark"
+        />
       </a>
 
       <nav class="main-nav" id="main-nav">
@@ -277,7 +286,7 @@
     <section id="work" class="section work-section">
       <div class="section-header reveal-on-scroll">
         <div class="draft-tag"><span class="bracket">[</span> PROJECTS <span class="bracket">]</span></div>
-        <h2 class="section-title" data-scramble>Selected Work & AI Builds</h2>
+        <h2 class="section-title">Selected Work & AI Builds</h2>
         <p class="section-sub">End-to-end product architecture, UI/UX systems, and AI workflows.</p>
       </div>
 
@@ -1150,12 +1159,21 @@
         <!-- Col 1: Brand & Direct Contact -->
         <div class="footer-col main-col">
           <div class="brand-logo">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="28" height="28" fill="none" class="logo-symbol-svg" aria-hidden="true">
-              <path d="M16 4L26 8V15C26 21.2 21.9 26.4 16 28C10.1 26.4 6 21.2 6 15V8L16 4Z" class="logo-shield" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              <path d="M11 15.5L14.5 19L21 11.5" class="logo-check" stroke="var(--accent-amber-text)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M22 4C22 6 23.5 7.5 25.5 7.5C23.5 7.5 22 9 22 11C22 9 20.5 7.5 18.5 7.5C20.5 7.5 22 6 22 4Z" class="logo-spark" fill="var(--accent-amber-text)"/>
-            </svg>
-            <span class="logo-text">uprasenjeet</span>
+            <img
+              src="assets/images/uprasenjeet-logo-dark.png"
+              alt="uprasenjeet"
+              width="175"
+              height="28"
+              class="brand-logo-img brand-logo-img--on-light"
+            />
+            <img
+              src="assets/images/uprasenjeet-logo.png"
+              alt=""
+              aria-hidden="true"
+              width="175"
+              height="28"
+              class="brand-logo-img brand-logo-img--on-dark"
+            />
           </div>
           <p class="footer-bio">
             QA professional with 6+ years of experience, building digital products &amp; interactive AI workflows.
@@ -1229,6 +1247,6 @@
     <i class="fa-solid fa-arrow-up" aria-hidden="true"></i>
   </button>
 
-  <script type="module" src="assets/js/main.js?v=1.0.8"></script>
+  <script type="module" src="assets/js/main.js?v=1.0.9"></script>
 </body>
 </html>

@@ -6,6 +6,14 @@ const INTRO_HOLD_MS = 2000;
 const LOGO_TRAVEL_MS = 900;
 const MOBILE_LOGO_TRAVEL_MS = 1050;
 const RIPPLE_REVEAL_MS = 1100;
+const INTRO_SOUND_SRC = 'assets/audio/intro-click.mp3';
+
+function createIntroAudio() {
+  if (typeof Audio !== 'function') return null;
+  const audio = new Audio(INTRO_SOUND_SRC);
+  audio.preload = 'auto';
+  return audio;
+}
 
 const wait = (duration) => new Promise((resolve) => window.setTimeout(resolve, duration));
 
@@ -33,6 +41,22 @@ export async function initIntro() {
   try {
     if (document.fonts?.ready) {
       await Promise.race([document.fonts.ready, wait(250)]);
+    }
+
+    const logoImages = Array.from(headerLogo.querySelectorAll('img'));
+    if (logoImages.length) {
+      await Promise.race([
+        Promise.all(logoImages.map((img) => {
+          if (img.complete && img.naturalWidth > 0) {
+            return img.decode?.().catch(() => {}) ?? Promise.resolve();
+          }
+          return new Promise((resolve) => {
+            img.addEventListener('load', resolve, { once: true });
+            img.addEventListener('error', resolve, { once: true });
+          });
+        })),
+        wait(400)
+      ]);
     }
 
     const target = headerLogo.getBoundingClientRect();
@@ -75,10 +99,49 @@ export async function initIntro() {
     const headerLogoColor = getComputedStyle(headerLogo).color;
     if (introLogoColor) flight.style.color = introLogoColor;
 
+    const isDarkTheme = document.documentElement.dataset.theme === 'dark';
+    const flightLightImg = flight.querySelector('.brand-logo-img--on-light');
+    const flightDarkImg = flight.querySelector('.brand-logo-img--on-dark');
+    const introImg = isDarkTheme ? flightLightImg : flightDarkImg;
+    const headerImg = isDarkTheme ? flightDarkImg : flightLightImg;
+
+    if (introImg && headerImg) {
+      introImg.style.opacity = '1';
+      headerImg.style.opacity = '0';
+    }
+
+    const introAudio = createIntroAudio();
+    introAudio?.load?.();
+
+    const unlockAudio = () => {
+      if (!introAudio) return;
+      introAudio.muted = true;
+      introAudio.play().then(() => {
+        introAudio.pause();
+        introAudio.currentTime = 0;
+        introAudio.muted = false;
+      }).catch(() => {
+        introAudio.muted = false;
+      });
+    };
+    window.addEventListener('pointerdown', unlockAudio, { once: true });
+    window.addEventListener('keydown', unlockAudio, { once: true });
+
     flight.style.transform = centeredTransform;
     document.body.appendChild(flight);
 
     await wait(INTRO_HOLD_MS);
+
+    window.removeEventListener('pointerdown', unlockAudio);
+    window.removeEventListener('keydown', unlockAudio);
+
+    // Play the electronic click right as the logo begins moving to the header.
+    // Autoplay policies may block unmuted audio before user interaction.
+    introAudio?.play().catch((err) => {
+      if (err?.name === 'NotAllowedError') {
+        console.info('Intro audio blocked by browser autoplay policy until user interaction.');
+      }
+    });
 
     // Animate position/scale and color independently. The logo's color needs
     // a gentler ease than the fast spatial move, especially in dark mode where
@@ -108,7 +171,20 @@ export async function initIntro() {
       }
     );
 
-    await Promise.all([travel.finished, colorTravel.finished]);
+    const imageAnims = [];
+    if (introImg && headerImg) {
+      const fadeOptions = {
+        duration: travelDuration,
+        easing: 'cubic-bezier(0.4, 0, 0.2, 1)',
+        fill: 'forwards'
+      };
+      imageAnims.push(
+        introImg.animate([{ opacity: 1 }, { opacity: 0 }], fadeOptions).finished,
+        headerImg.animate([{ opacity: 0 }, { opacity: 1 }], fadeOptions).finished
+      );
+    }
+
+    await Promise.all([travel.finished, colorTravel.finished, ...imageAnims]);
 
     // Keep the final computed header color after both animations settle.
     if (headerLogoColor) flight.style.color = headerLogoColor;

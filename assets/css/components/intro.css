@@ -83,6 +83,10 @@ body.intro-pending {
     will-change: transform, color;
   }
 
+  .intro-logo-flight .brand-logo-img {
+    will-change: opacity;
+  }
+
   .intro-logo-flight *,
   .intro-logo-flight .logo-symbol-svg,
   .intro-logo-flight .logo-symbol-svg .logo-check,

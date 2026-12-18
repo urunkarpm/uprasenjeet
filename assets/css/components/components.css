@@ -141,7 +141,9 @@
 }
 
 .brand-logo {
-  display: flex;
+  position: relative;
+  display: inline-flex;
+  width: fit-content;
   align-items: center;
   gap: 10px;
   font-size: 1.25rem;
@@ -150,6 +152,42 @@
   color: var(--header-text-primary);
   text-decoration: none;
   font-family: var(--font-sans);
+}
+
+.brand-logo-img {
+  display: block;
+  height: 28px;
+  width: auto;
+  aspect-ratio: 1547 / 247;
+  object-fit: contain;
+  flex-shrink: 0;
+  transition: transform var(--transition-normal);
+}
+
+.brand-logo-img--on-dark {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+[data-theme="light"] .brand-logo .brand-logo-img--on-light {
+  opacity: 1;
+}
+
+[data-theme="light"] .brand-logo .brand-logo-img--on-dark {
+  opacity: 0;
+}
+
+[data-theme="dark"] .brand-logo .brand-logo-img--on-light {
+  opacity: 0;
+}
+
+[data-theme="dark"] .brand-logo .brand-logo-img--on-dark {
+  opacity: 1;
+}
+
+.brand-logo:hover .brand-logo-img {
+  transform: translateY(-1px) scale(1.03);
 }
 
 .logo-text {
@@ -3416,6 +3454,7 @@ body.spotlight-active #project-card-holiday-api {
 
 @media (max-width: 480px) {
   .brand-logo { font-size: 1.1rem; }
+  .brand-logo-img { height: 24px; }
   .hero-title { font-size: 1.75rem; }
   .section-title { font-size: 1.55rem; }
 

@@ -11,7 +11,7 @@ import { initUtils } from './modules/utils.js';
 import { initAnimations } from './modules/animations.js';
 import { initFooter } from './modules/footer.js';
 import { initPingpinPopup } from './modules/pingpin-popup.js';
-import { initIntro } from './modules/intro.js?v=1.0.1';
+import { initIntro } from './modules/intro.js?v=1.0.3';
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();

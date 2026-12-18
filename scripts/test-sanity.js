@@ -114,9 +114,9 @@ test('Portfolio Sanity & Quality Assurance Suite', async (t) => {
       assert.ok(cssContent.includes('box-shadow'), 'CSS must use hardware-accelerated box-shadow hover state');
     });
 
-    await st.test('4. Text Scramble Matrix Effect', () => {
-      assert.ok(animJsContent.includes('export function initTextScramble'), 'animations.js must export initTextScramble');
-      assert.ok(htmlContent.includes('data-scramble'), 'HTML must contain data-scramble attributes');
+    await st.test('4. Text Scramble Matrix Effect Removed Site-Wide', () => {
+      assert.ok(!animJsContent.includes('data-scramble'), 'animations.js must not run text scramble');
+      assert.ok(!htmlContent.includes('data-scramble'), 'HTML must not contain data-scramble attributes');
     });
   });
 
