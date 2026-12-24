@@ -41,7 +41,10 @@ export function initSnowfall() {
     background: 'var(--bg-card, rgba(20,25,35,.92))',
     color: 'var(--text-primary, #fff)',
     boxShadow: '0 4px 18px rgba(0,0,0,.16)',
-    font: '600 13px/1.2 inherit',
+    fontFamily: 'inherit',
+    fontSize: '13px',
+    fontWeight: '600',
+    lineHeight: '1.2',
     cursor: 'pointer',
     backdropFilter: 'blur(12px)',
     WebkitBackdropFilter: 'blur(12px)'
@@ -53,6 +56,7 @@ export function initSnowfall() {
   let dpr = 1;
   let raf = 0;
   let lastTime = 0;
+  let elapsed = 0;
   let paused = false;
   let flakes = [];
   let particles = [];
@@ -217,7 +221,8 @@ export function initSnowfall() {
     ctx.clearRect(0, 0, width, height);
 
     // Slow, steady accumulation; each part of the bank stays below 15% viewport height.
-    const accumulation = Math.min(maxSnow(), height * 0.00034 * (now / 1000));
+    elapsed += dt;
+    const accumulation = Math.min(maxSnow(), height * 0.00034 * elapsed);
     for (let i = 0; i < snowDepth.length; i++) {
       const localTarget = Math.min(maxSnow(),
         accumulation + Math.sin(i * 0.19) * 2.2 + Math.sin(i * 0.047) * 3.2);
