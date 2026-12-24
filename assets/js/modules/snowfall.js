@@ -159,14 +159,9 @@ export function initSnowfall() {
     const radius = Math.min(12, rect.width * .04);
     const left = rect.left, right = rect.right, top = rect.top;
     ctx.save();
+    // Clip only the horizontal corners; leave the full snow depth visible above the edge.
     ctx.beginPath();
-    ctx.moveTo(left + radius, top - 1);
-    ctx.lineTo(right - radius, top - 1);
-    ctx.quadraticCurveTo(right, top - 1, right, top + 2);
-    ctx.lineTo(right, top + 2);
-    ctx.lineTo(left, top + 2);
-    ctx.quadraticCurveTo(left, top - 1, left + radius, top - 1);
-    ctx.closePath();
+    ctx.rect(left + radius, top - 14, Math.max(0, rect.width - radius * 2), 18);
     ctx.clip();
 
     ctx.beginPath();
@@ -202,7 +197,7 @@ export function initSnowfall() {
     if (profile.some(v => v > 3)) {
       ctx.fillStyle = dark ? 'rgba(255,255,255,.72)' : 'rgba(255,255,255,.9)';
       for (let i = 2; i < profile.length - 2; i += 7) {
-        if (profile[i] > 3.5 && Math.random() > .42) {
+        if (profile[i] > 3.5 && (i * 17) % 11 > 4) {
           ctx.beginPath();
           ctx.arc(left + i / (profile.length - 1) * rect.width, top - profile[i] + 1, .65, 0, Math.PI * 2);
           ctx.fill();
