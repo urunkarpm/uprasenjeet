@@ -44,8 +44,9 @@ export function initSnowfall() {
 
   const groundBin = 10;
   const maxGround = () => height * 0.12;
-  const flakeLimit = () => Math.min(coarse() ? 54 : 96, Math.max(28, Math.round(width / 15)));
-  const capTargets = '.project-card, .tool-chip';
+  const flakeLimit = () => Math.min(coarse() ? 68 : 118, Math.max(36, Math.round(width / 12)));
+  // Keep deposits on stable, broad surfaces; moving marquee chips look like floating snow.
+  const capTargets = '.project-card';
 
   function resize() {
     const previous = ground, previousWidth = width;
@@ -64,7 +65,7 @@ export function initSnowfall() {
     }
     flakes = Array.from({ length: flakeLimit() }, () => ({
       x: random(0, width), y: random(-height, height), r: random(.7, 2.6),
-      speed: random(20, 58), drift: random(5, 17), phase: random(0, Math.PI * 2),
+      speed: random(28, 76), drift: random(3, 13), phase: random(0, Math.PI * 2),
       alpha: random(.3, .82), rotation: random(0, Math.PI * 2),
       spin: random(-.7, .7), shape: Math.random()
     }));
@@ -108,11 +109,22 @@ export function initSnowfall() {
   function addSurfaceSnow(state, x, amount) {
     if (x < 0 || x > state.width) return;
     const index = x / state.width * (state.profile.length - 1);
-    const center = Math.round(index);
-    for (let i = Math.max(0, center - 3); i <= Math.min(state.profile.length - 1, center + 3); i++) {
-      const distance = Math.abs(i - index);
-      const falloff = Math.max(0, 1 - distance / 4);
-      state.profile[i] = Math.min(11, state.profile[i] + amount * falloff);
+    const spread = 2.8 + amount * 1.8;
+    const from = Math.max(0, Math.floor(index - spread * 2.5));
+    const to = Math.min(state.profile.length - 1, Math.ceil(index + spread * 2.5));
+    for (let i = from; i <= to; i++) {
+      const distance = (i - index) / spread;
+      const deposit = Math.exp(-distance * distance * .72) * amount;
+      state.profile[i] = Math.min(7.5, state.profile[i] + deposit);
+    }
+  }
+
+  function addGroundSnow(x, amount) {
+    const index = x / groundBin;
+    const spread = 2.2;
+    for (let i = Math.max(0, Math.floor(index - 7)); i <= Math.min(ground.length - 1, Math.ceil(index + 7)); i++) {
+      const distance = (i - index) / spread;
+      ground[i] = Math.min(maxGround(), ground[i] + Math.exp(-distance * distance * .5) * amount);
     }
   }
 
@@ -133,7 +145,8 @@ export function initSnowfall() {
   }
 
   function groundSurface(x) {
-    return height - groundDepth(x) - Math.sin(x * .009) * 1.5 - Math.sin(x * .022 + 1.2);
+    const contour = Math.sin(x * .0037) * 1.15 + Math.sin(x * .011 + 1.4) * .55;
+    return height - groundDepth(x) - contour;
   }
 
   function drawGround() {
@@ -159,9 +172,10 @@ export function initSnowfall() {
     const radius = Math.min(12, rect.width * .04);
     const left = rect.left, right = rect.right, top = rect.top;
     ctx.save();
-    // Clip only the horizontal corners; leave the full snow depth visible above the edge.
+    // Round only the card's corners while letting the powder sit naturally above its top edge.
     ctx.beginPath();
-    ctx.rect(left + radius, top - 14, Math.max(0, rect.width - radius * 2), 18);
+    if (ctx.roundRect) ctx.roundRect(left, top - 12, rect.width, 16, radius);
+    else ctx.rect(left, top - 12, rect.width, 16);
     ctx.clip();
 
     ctx.beginPath();
@@ -169,12 +183,14 @@ export function initSnowfall() {
       const x = left + i / (profile.length - 1) * rect.width;
       const y = top - profile[i];
       if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
+      else {
+        const previousX = left + (i - 1) / (profile.length - 1) * rect.width;
+        const previousY = top - profile[i - 1];
+        ctx.quadraticCurveTo(previousX, previousY, (previousX + x) / 2, (previousY + y) / 2);
+      }
     }
-    for (let i = profile.length - 1; i >= 0; i--) {
-      const x = left + i / (profile.length - 1) * rect.width;
-      ctx.lineTo(x, top + 2);
-    }
+    ctx.lineTo(right, top + 2);
+    ctx.lineTo(left, top + 2);
     ctx.closePath();
     const g = ctx.createLinearGradient(0, top - 12, 0, top + 3);
     g.addColorStop(0, dark ? 'rgba(255,255,255,.98)' : 'rgba(250,253,255,.99)');
@@ -189,17 +205,18 @@ export function initSnowfall() {
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = dark ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.98)';
+    ctx.strokeStyle = dark ? 'rgba(255,255,255,.88)' : 'rgba(255,255,255,.94)';
     ctx.lineWidth = 1.25; ctx.stroke();
     ctx.restore();
 
     // Tiny settled crystals catch light along the lip without obscuring the card.
-    if (profile.some(v => v > 3)) {
-      ctx.fillStyle = dark ? 'rgba(255,255,255,.72)' : 'rgba(255,255,255,.9)';
-      for (let i = 2; i < profile.length - 2; i += 7) {
-        if (profile[i] > 3.5 && (i * 17) % 11 > 4) {
+    // A few tiny highlights on deeper clumps; deterministic so the texture does not shimmer.
+    if (profile.some(v => v > 3.2)) {
+      ctx.fillStyle = dark ? 'rgba(255,255,255,.48)' : 'rgba(255,255,255,.66)';
+      for (let i = 3; i < profile.length - 3; i += 11) {
+        if (profile[i] > 3.2 && (i * 13) % 17 > 8) {
           ctx.beginPath();
-          ctx.arc(left + i / (profile.length - 1) * rect.width, top - profile[i] + 1, .65, 0, Math.PI * 2);
+          ctx.arc(left + i / (profile.length - 1) * rect.width, top - profile[i] + .5, .45, 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -225,7 +242,7 @@ export function initSnowfall() {
       state.profile[i] = Math.max(0, before - (1.25 + falloff * 1.9));
       removed += before - state.profile[i];
     }
-    if (removed > .5) addParticles(x, state.rect.top - depth * .55, 2, .45);
+    if (removed > .5) addParticles(x, state.rect.top - depth * .55, 4, .58);
     return removed > .5;
   }
 
@@ -271,23 +288,7 @@ export function initSnowfall() {
     ctx.clearRect(0, 0, width, height);
     refreshSurfaces(now);
 
-    const groundTarget = Math.min(maxGround(), height * .00022 * elapsed);
-    for (let i = 0; i < ground.length; i++) {
-      const uneven = Math.sin(i * .17) * 1.8 + Math.sin(i * .043) * 2.8;
-      const target = Math.max(0, Math.min(maxGround(), groundTarget + uneven));
-      if (ground[i] < target) ground[i] = Math.min(target, ground[i] + .25 * dt);
-    }
-
-    for (const state of surfaces) {
-      // A light dusting slowly forms on exposed horizontal top edges.
-      const visible = state.rect.top > -14 && state.rect.top < height + 8;
-      if (visible) {
-        const rate = state.el.classList.contains('project-card') ? .16 : .1;
-        for (let i = 0; i < state.profile.length; i++) {
-          state.profile[i] = Math.min(8.5, state.profile[i] + rate * dt);
-        }
-      }
-    }
+    // Accumulation comes from flakes that actually land, not a uniform timer-driven mask.
 
     for (const f of flakes) {
       f.phase += dt * .75; f.rotation += f.spin * dt;
@@ -302,8 +303,7 @@ export function initSnowfall() {
         }
       }
       if (!landed && f.y >= groundSurface(f.x) && f.y < height + 3) {
-        const index = Math.max(0, Math.min(ground.length - 1, Math.floor(f.x / groundBin)));
-        ground[index] = Math.min(maxGround(), ground[index] + .045);
+        addGroundSnow(f.x, random(.22, .48));
         landed = true;
       }
       if (landed || f.y > height + 8) { f.y = random(-45, -8); f.x = random(0, width); }
